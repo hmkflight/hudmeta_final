@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hudmeta. Websites, raised in a week.</title>
+  <meta name="claude:search" content="Hudmeta landing page, built as a blind one-shot test of plain Claude Code against the Website Factory. A scroll-driven 3D page where a chalk drawing of a website rises into a building, with the $1,500 price, the $500 care plan, the one-week timeline and the contact email." />
+  <meta name="description" content="Hudmeta is a website design studio in Irvine, California. $1,500 per website, built in a few business days." />
+  <meta name="theme-color" content="#0A1216" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A1216'/%3E%3Cpath d='M10 8v16M22 8v16M10 16h12' stroke='%23ECE7DB' stroke-width='3.4' fill='none'/%3E%3Crect x='24' y='4' width='5' height='4' fill='%23FF4B14'/%3E%3C/svg%3E" />
+  <script>
+    // decide the mode before first paint so nothing flashes
+    (function () {
+      var d = document.documentElement, q = location.search;
+      var rm = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || q.indexOf('rm') > -1;
+      d.className = 'js ' + (rm ? 'still' : 'motion');
+    })();
+  </script>
+  <script type="module" crossorigin src="./assets/index-CuXg6j3t.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/motion-Bc1-855R.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-OnCmc10y.css">
+</head>
+<body>
+  <a class="skip" href="#studio">Skip to content</a>
+
+  <canvas id="world" class="world" aria-hidden="true"></canvas>
+
+  <!-- the designed still for browsers without WebGL: the plan of the page, drawn flat -->
+  <svg class="plan" aria-hidden="true" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke">
+      <rect x="250" y="120" width="700" height="440" />
+      <path d="M250 160h700M270 135h40M700 140h30M745 140h30M790 140h30M860 132h70v18h-70z" />
+      <rect x="560" y="185" width="350" height="210" />
+      <path d="M270 190h270v40h-270zM270 245h235v40h-235zM270 300h165v40h-165zM270 420h200v110h-200zM500 420h160v20h-160zM500 455h170M500 470h150M500 485h165M690 420h120v110h-120zM830 420h100v28h-100zM830 460h100v30h-100zM830 502h100v28h-100z" />
+      <path d="M250 540h700" />
+      <path stroke-dasharray="6 8" d="M250 0v760M950 0v760M0 560h1200M0 120h1200" opacity=".45" />
+      <path d="M250 600h700M250 590v20M600 590v20M950 590v20" opacity=".7" />
+      <path d="M190 80h1010M190 80v560" opacity=".5" />
+    </g>
+    <rect class="plan__flag" x="1010" y="612" width="26" height="16" />
+    <path d="M1008 612v60" stroke="currentColor" stroke-width="1.6" />
+  </svg>
+
+  <header class="hdr">
+    <a class="mark" href="#top" aria-label="Hudmeta, back to the top">
+      <svg class="mark__svg" viewBox="0 0 32 32" aria-hidden="true">
+        <g class="mark__ticks">
+          <rect class="dx" x="1" y="1" width="7" height="1.5" /><rect class="dy" x="1" y="1" width="1.5" height="7" />
+          <rect class="dx dx--r" x="24" y="29.5" width="7" height="1.5" /><rect class="dy dy--b" x="29.5" y="24" width="1.5" height="7" />
+          <rect class="dx" x="1" y="29.5" width="7" height="1.5" /><rect class="dy dy--b" x="1" y="24" width="1.5" height="7" />
+        </g>
+        <rect class="mark__h dy dy--b" x="8.5" y="7" width="3.6" height="18" />
+        <rect class="mark__h dy dy--b" x="19.9" y="7" width="3.6" height="18" />
+        <rect class="mark__h dx" x="8.5" y="14.2" width="15" height="3.6" />
+        <rect class="mark__flag" x="25" y="1" width="6" height="4.4" />
+      </svg>
+      <span class="mark__word">Hudmeta</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#studio"><span>Studio</span></a>
+      <a href="#process"><span>Process</span></a>
+      <a href="#price"><span>Price</span></a>
+      <a href="#care"><span>Care</span></a>
+      <a href="#library" class="nav__lib"><span>Library</span></a>
+    </nav>
+    <a class="btn btn--start hdr__start" href="#start"><i class="flag" aria-hidden="true"></i><span>Start a project</span></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-btn__bars" aria-hidden="true"><i></i><i></i></span><span class="menu-btn__t">Menu</span></button>
+  </header>
+
+  <div class="menu" id="menu" aria-hidden="true" data-lenis-prevent>
+    <nav class="menu__nav" aria-label="Sections, phone">
+      <a href="#studio">Studio</a>
+      <a href="#process">Process</a>
+      <a href="#price">Price</a>
+      <a href="#care">Care</a>
+      <a href="#library">Library</a>
+      <a href="#start" class="menu__start"><small><i class="flag" aria-hidden="true"></i></small>Start a project</a>
+    </nav>
+    <p class="menu__foot label">Irvine, California</p>
+  </div>
+
+  <p class="tag label">Sample site. Not a client.</p>
+
+  <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <main id="main">
+    <section class="beat b0" id="top" data-beat="0" data-tone="line" aria-labelledby="h0">
+      <div class="view">
+        <p class="label b0__label">Website design studio</p>
+        <h1 class="b0__h" id="h0"><span class="l"><span class="li thin">Websites,</span></span> <span class="l"><span class="li">raised in</span></span> <span class="l"><span class="li">a week.</span></span></h1>
+        <i class="b0__rule" aria-hidden="true"></i>
+      </div>
+    </section>
+
+    <section class="beat b1" id="studio" data-beat="1" data-tone="line" aria-labelledby="h1">
+      <div class="view">
+        <div class="b1__copy">
+          <p class="label">The studio</p>
+          <h2 class="display" id="h1"><span class="thin">Hudmeta designs and builds</span> your whole website.</h2>
+          <p class="body">I’m Hudson Myung. I do the work myself, in Irvine, California.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="beat b2" id="process" data-beat="2" data-tone="line" aria-labelledby="h2">
+      <div class="view">
+        <div class="b2__head">
+          <p class="label">How a project goes</p>
+          <h2 class="display display--s" id="h2">Five steps <span class="thin">from your email to live.</span></h2>
+        </div>
+        <div class="steps">
+          <ol>
+          <li><b class="roll" data-roll="01">01</b><span>You email.</span></li>
+          <li><b class="roll" data-roll="02">02</b><span>I design.</span></li>
+          <li><b class="roll" data-roll="03">03</b><span>I build every page.</span></li>
+          <li><b class="roll" data-roll="04">04</b><span>You ask for changes.</span></li>
+          <li><b class="roll" data-roll="05">05</b><span>It goes live.</span></li>
+          </ol>
+          <i class="steps__line" aria-hidden="true"></i>
+        </div>
+      </div>
+    </section>
+
+    <section class="beat b3" id="week" data-beat="3" data-tone="lamp" aria-labelledby="h3">
+      <div class="view">
+        <div class="b3__copy">
+          <p class="label">Timeline</p>
+          <h2 class="b3__h" id="h3"><span class="b3__lead">A few business days.</span> <span class="b3__big"><span class="b3__w">One week</span> <span class="thin b3__w">at most.</span></span></h2>
+        </div>
+      </div>
+    </section>
+
+    <section class="beat b4" id="price" data-beat="4" data-tone="lamp" aria-labelledby="h4">
+      <div class="view">
+        <h2 class="label b4__label" id="h4">Price</h2>
+        <p class="price"><span class="roll" data-roll="$1,500">$1,500</span></p>
+        <p class="b4__unit"><span class="lead">per website</span><i class="b4__rule" aria-hidden="true"></i></p>
+      </div>
+    </section>
+
+    <section class="beat b5" id="included" data-beat="5" data-tone="lamp" aria-labelledby="h5">
+      <div class="view">
+        <div class="b5__copy">
+          <p class="label">What you get</p>
+          <h2 class="display display--s" id="h5"><span class="thin thin--row">One price covers</span> the whole build.</h2>
+          <ol class="incl">
+            <li><i aria-hidden="true"></i><span>Every page.</span></li>
+            <li><i aria-hidden="true"></i><span>Every revision, until it is final.</span></li>
+            <li><i aria-hidden="true"></i><span>Help with hosting.</span></li>
+            <li class="incl__not"><i aria-hidden="true"></i><span>Not included: the domain.</span></li>
+          </ol>
+        </div>
+        <div class="stage" data-cursor="Drag">
+          <div class="stage__ui">
+            <label class="label" for="scrub">Drag to turn. Slide to take it apart.</label>
+            <input class="scrub" id="scrub" type="range" min="0" max="100" value="62" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="beat b6" id="care" data-beat="6" data-tone="stake" aria-labelledby="h6">
+      <div class="view">
+        <div class="b6__copy">
+          <p class="label">Care plan</p>
+          <p class="care"><span class="roll" data-roll="$500">$500</span><span class="lead">every six months</span></p>
+          <h2 class="b6__h" id="h6">Then I keep it running.</h2>
+          <p class="body">Repairs and maintenance, plus any change you ask for.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="beat b7" id="plot" data-beat="7" data-tone="stake" aria-labelledby="h7">
+      <div class="view">
+        <div class="b7__copy">
+          <p class="lead b7__lead">Any kind of business is welcome. The next plot is yours.</p>
+          <h2 class="display display--s" id="h7">So far, built for nonprofit organisations.</h2>
+          <p class="label b7__label">So far</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="beat b8" id="start" data-beat="8" data-tone="stake" aria-labelledby="h8">
+      <div class="view">
+        <div class="b8__copy">
+          <p class="label"><i class="flag" aria-hidden="true"></i>Start</p>
+          <h2 class="display" id="h8"><span class="thin">Start with</span> one email.</h2>
+          <p class="email" id="email">hudsonmyung63@gmail.com</p>
+          <p class="style-line" id="style-line" hidden><span class="label">Style</span><b></b></p>
+          <div class="b8__act">
+            <button class="btn" type="button" id="copy" aria-describedby="email"><span data-idle="Copy address" data-done="Copied" aria-live="polite">Copy address</span></button>
+            <a class="btn btn--start" href="mailto:hudsonmyung63@gmail.com?subject=A%20website%20for%20my%20business"><i class="flag" aria-hidden="true"></i><span>Write the email</span></a>
+            <p class="body">Say what your business does and what you need.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="lib" id="library" role="dialog" aria-modal="true" aria-labelledby="lib-h" hidden>
+    <div class="lib__bar">
+      <p class="label lib__where"><i class="lib__door" aria-hidden="true"></i>Library</p>
+      <h2 class="lib__h" id="lib-h" tabindex="-1">Six ways your site could look.</h2>
+      <button class="btn lib__close" type="button"><span>Back to the page</span></button>
+    </div>
+    <ol class="lib__list">
+      <li class="lib__item is-focus" data-style="Kiln" style="--k: #C7543A">
+        <div class="lib__thumb t-kiln" aria-hidden="true"></div>
+        <h3 class="lib__name n-kiln">Kiln</h3>
+        <p class="body">Warm, slow, made by hand.</p>
+        <ul class="lib__sw" aria-hidden="true"><li style="background:#C7543A"></li><li style="background:#F2E3CC"></li><li style="background:#E3A138"></li><li style="background:#291B16"></li></ul>
+        <button class="btn lib__pick" type="button" aria-pressed="false" aria-label="Pick Kiln"><span>Pick this style</span></button>
+      </li>
+      <li class="lib__item" data-style="Tideline" style="--k: #2BBDB2">
+        <div class="lib__thumb t-tideline" aria-hidden="true"></div>
+        <h3 class="lib__name n-tideline">Tideline</h3>
+        <p class="body">Calm, wide and unhurried.</p>
+        <ul class="lib__sw" aria-hidden="true"><li style="background:#0D2645"></li><li style="background:#2BBDB2"></li><li style="background:#EDF7F2"></li><li style="background:#FF7857"></li></ul>
+        <button class="btn lib__pick" type="button" aria-pressed="false" aria-label="Pick Tideline"><span>Pick this style</span></button>
+      </li>
+      <li class="lib__item" data-style="Signal" style="--k: #FFE600">
+        <div class="lib__thumb t-signal" aria-hidden="true"></div>
+        <h3 class="lib__name n-signal">Signal</h3>
+        <p class="body">Loud, fast, high contrast.</p>
+        <ul class="lib__sw" aria-hidden="true"><li style="background:#FFE600"></li><li style="background:#121212"></li><li style="background:#FFFFFF"></li><li style="background:#FF3B30"></li></ul>
+        <button class="btn lib__pick" type="button" aria-pressed="false" aria-label="Pick Signal"><span>Pick this style</span></button>
+      </li>
+      <li class="lib__item" data-style="Atrium" style="--k: #FAFAF5">
+        <div class="lib__thumb t-atrium" aria-hidden="true"></div>
+        <h3 class="lib__name n-atrium">Atrium</h3>
+        <p class="body">Quiet, bright, full of air.</p>
+        <ul class="lib__sw" aria-hidden="true"><li style="background:#E6E0D4"></li><li style="background:#FAFAF5"></li><li style="background:#8CA687"></li><li style="background:#2B302B"></li></ul>
+        <button class="btn lib__pick" type="button" aria-pressed="false" aria-label="Pick Atrium"><span>Pick this style</span></button>
+      </li>
+      <li class="lib__item" data-style="Orchard" style="--k: #1FA35C">
+        <div class="lib__thumb t-orchard" aria-hidden="true"></div>
+        <h3 class="lib__name n-orchard">Orchard</h3>
+        <p class="body">Friendly, colourful, bouncy.</p>
+        <ul class="lib__sw" aria-hidden="true"><li style="background:#1FA35C"></li><li style="background:#F0473D"></li><li style="background:#FFD96B"></li><li style="background:#7DC7F2"></li></ul>
+        <button class="btn lib__pick" type="button" aria-pressed="false" aria-label="Pick Orchard"><span>Pick this style</span></button>
+      </li>
+      <li class="lib__item" data-style="Brass" style="--k: #C9A34C">
+        <div class="lib__thumb t-brass" aria-hidden="true"></div>
+        <h3 class="lib__name n-brass">Brass</h3>
+        <p class="body">Dark, exact, a little gold.</p>
+        <ul class="lib__sw" aria-hidden="true"><li style="background:#0B0B0C"></li><li style="background:#C9A34C"></li><li style="background:#EDE6D6"></li><li style="background:#0F3329"></li></ul>
+        <button class="btn lib__pick" type="button" aria-pressed="false" aria-label="Pick Brass"><span>Pick this style</span></button>
+      </li>
+    </ol>
+    <div class="lib__foot">
+      <div class="lib__ctl">
+        <button class="lib__step" type="button" data-step="-1" aria-label="Previous style"><i aria-hidden="true"></i></button>
+        <p class="label lib__pos" aria-hidden="true"><b>1</b> / 6</p>
+        <p class="lib__said" aria-live="polite"></p>
+        <button class="lib__step lib__step--next" type="button" data-step="1" aria-label="Next style"><i aria-hidden="true"></i></button>
+      </div>
+      <p class="lib__note" aria-live="polite" hidden><span class="label">Picked</span><b></b><a class="btn btn--start lib__go" href="#start"><i class="flag" aria-hidden="true"></i><span>Go to the email</span></a></p>
+    </div>
+  </section>
+
+  <footer class="ftr">
+    <div class="ftr__grid">
+      <div class="ftr__col ftr__col--a">
+        <p class="label">Write</p>
+        <a class="ftr__mail" href="mailto:hudsonmyung63@gmail.com">hudsonmyung63@gmail.com</a>
+      </div>
+      <div class="ftr__col">
+        <p class="label">Where</p>
+        <p>Irvine, California</p>
+      </div>
+      <div class="ftr__col">
+        <p class="label">Terms</p>
+        <p class="tab">$1,500 per website</p>
+        <p class="tab">$500 care, every six months</p>
+      </div>
+      <nav class="ftr__col ftr__nav" aria-label="Footer">
+        <p class="label">Go to</p>
+        <a href="#studio">Studio</a><a href="#process">Process</a><a href="#price">Price</a><a href="#care">Care</a><a href="#top">Top</a>
+      </nav>
+    </div>
+    <p class="ftr__legal label"><span>© 2026 Hudmeta</span><span>Founder Hudson Myung</span></p>
+    <p class="ftr__word" aria-hidden="true">Hudmeta</p>
+  </footer>
+
+  <div class="ptr" aria-hidden="true"><i class="ptr__x"></i><i class="ptr__o"><b></b></i></div>
+
+</body>
+</html>
