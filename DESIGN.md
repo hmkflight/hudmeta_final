@@ -24,7 +24,7 @@
 - Signature moment: the flat chalk drawing of a page lifts off the ground on a hinge while the camera cranes down, and the visitor ends up standing at the foot of a towering relief wall that a moment ago was a drawing. Later they pass through its hero aperture.
 - Palette: cold petrol night that warms to ember dawn once the site is live. Chalk for line and type. One fluorescent survey-stake orange.
 - Type: Big Shoulders Display (condensed signage capitals, the lettering of site boards and ground paint) with Archivo for reading.
-- Swap test: passes. "Site", "raised in a week", a fixed price per plot, the next empty plot being yours: none of it fits a company that does not build websites, and the one-week, one-price facts are structural (the weekdays on the hall floor, one price beat, one plot).
+- Swap test: passes. "Site", a page you walk into, one week at most, a fixed price per plot, the next empty plot being yours: none of it fits a company that does not build websites, and the one-week, one-price facts are structural (the weekdays on the hall floor, one price beat, one plot).
 
 **Committed to C.**
 
@@ -34,7 +34,7 @@ T is the route parameter. Beat *i* occupies T in [i, i+1). The view is pinned fo
 
 | # | Anchor | Camera | On screen | Words | Hand-off |
 |---|---|---|---|---|---|
-| 0 | `#top` | Slow push in from a high three-quarter view | Chalk plan of a page draws itself on dark ground inside a staked plot | "Websites, raised in a week." + "Website design studio" | Camera starts to fall as the plan's far edge lifts |
+| 0 | `#top` | Slow push in from a high three-quarter view | Chalk plan of a page draws itself on dark ground inside a staked plot | "Websites you can walk into." + "Website design studio" | Camera starts to fall as the plan's far edge lifts |
 | 1 | `#studio` | Crane down to head height while tilting up | The plan hinges upright into a facade of outlined blocks | "Hudmeta designs and builds your whole website." + founder line | Camera slides left along the wall's foot |
 | 2 | `#process` | Lateral truck along the facade at a raking angle | A cladding front travels with the camera: solid relief behind it, outline ahead; the column ruler passes underfoot; the hall grows behind; at step 05 the aperture lights | "Five steps from your email to live." + five two-to-five word steps, one at a time | Camera swings out, squares up to the aperture and accelerates |
 | 3 | `#week` | Pass through the aperture, then glide down the aisle | Hall of pillars and beams on the column lines, MON to FRI painted on the floor in depth, warm lamp | "A few business days. One week at most." | The paint ends, the back wall fills the frame |

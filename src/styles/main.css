@@ -199,7 +199,7 @@ main { position: relative; z-index: 10; }
 
 /* 0 hero */
 .b0 .view { align-content: end; row-gap: var(--s5); }
-.b0__h { font-family: var(--fd); font-weight: 900; font-size: var(--t-hero); line-height: .84; letter-spacing: -.018em; text-transform: uppercase; margin-left: -.045em; }
+.b0__h { font-family: var(--fd); font-weight: 900; font-size: min(var(--t-hero), 20.5vw); line-height: .84; letter-spacing: -.018em; text-transform: uppercase; margin-left: -.045em; }
 .b0__h .l { display: block; overflow: hidden; padding-top: .06em; margin-top: -.06em; }
 .b0__h .li { display: block; }
 .b0__h .thin { letter-spacing: -.005em; }
@@ -210,7 +210,7 @@ main { position: relative; z-index: 10; }
   .b0__label { grid-column: 10 / 13; grid-row: 1; align-self: end; order: 0; padding-top: var(--s4); margin-bottom: .5em; position: relative; }
   .b0__rule { display: block; grid-column: 10 / 13; grid-row: 1; align-self: end; height: 1px; background: var(--chalk); margin-bottom: calc(.5em + var(--s6)); transform-origin: 0 50%; }
 }
-@media (min-width: 900px) and (max-width: 1360px) { .b0__label, .b0__rule { grid-column: 9 / 13; } }
+@media (min-aspect-ratio: 21/20) and (max-width: 1360px) { .b0__label, .b0__rule { grid-column: 9 / 13; } }
 
 /* 1 studio */
 .b1 .view { align-content: end; }
