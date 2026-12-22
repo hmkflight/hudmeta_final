@@ -25,7 +25,7 @@ const makers: Maker[] = [
   (v, tl) => {
     const s = new SplitText(q(v, '.display'), { type: 'lines' });
     tl.fromTo(s.lines, { rotationX: -92, opacity: 0, transformOrigin: '50% 100%', transformPerspective: 900 }, { rotationX: 0, opacity: 1, duration: 0.2, stagger: { each: 0.035, from: 'end' }, ease: 'power3.out' }, IN);
-    tl.fromTo(q(v, '.label, .body'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.16, stagger: 0.05, ease: 'power3.out' }, IN + 0.1);
+    tl.fromTo(q(v, '.body'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.16, stagger: 0.05, ease: 'power3.out' }, IN + 0.1);
     tl.to(q(v, '.b1__copy'), { x: -90, opacity: 0, duration: 0.2, ease: 'power2.in' }, OUT);
   },
   // 2 truck: words slide in along the direction of travel, then the diagram draws step by step
@@ -53,23 +53,23 @@ const makers: Maker[] = [
   (v, tl) => {
     tl.fromTo(q(v, '.b4__label'), { opacity: 0 }, { opacity: 1, duration: 0.1, ease: 'none' }, IN);
     tl.fromTo(q(v, '.price'), { opacity: 0 }, { opacity: 1, duration: 0.06, ease: 'none' }, IN);
-    rollIn(tl, v, IN, 0.3);
-    tl.fromTo(q(v, '.b4__unit .lead'), { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.12, ease: 'power3.out' }, 0.3);
-    tl.fromTo(q(v, '.b4__rule'), { scaleX: 0 }, { scaleX: 1, duration: 0.2, ease: 'power3.out' }, 0.32);
-    tl.to(q(v, '.price, .b4__unit, .b4__label'), { y: -110, opacity: 0, duration: 0.2, stagger: 0.02, ease: 'power2.in' }, OUT);
+    rollIn(tl, v, IN, 0.22);
+    tl.fromTo(q(v, '.b4__unit .lead'), { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.1, ease: 'power3.out' }, 0.22);
+    tl.fromTo(q(v, '.b4__rule'), { scaleX: 0 }, { scaleX: 1, duration: 0.16, ease: 'power3.out' }, 0.24);
+    // the longest hold on the page: the number stays put for more than half of its scroll
+    tl.to(q(v, '.price, .b4__unit, .b4__label'), { y: -110, opacity: 0, duration: 0.14, stagger: 0.015, ease: 'power2.in' }, 0.82);
   },
   // 5 locked off: nothing flies. The list steps in, one line per notch of scroll
   (v, tl) => {
-    const s = new SplitText(q(v, '.display'), { type: 'lines', mask: 'lines' });
-    tl.fromTo(q(v, '.label:not([for])'), { opacity: 0 }, { opacity: 1, duration: 0.08, ease: 'none' }, IN);
-    tl.fromTo(s.lines, { yPercent: 105 }, { yPercent: 0, duration: 0.16, stagger: 0.03, ease: 'power3.out' }, IN);
+    const s = new SplitText(q(v, '.b5__h'), { type: 'lines', mask: 'lines' });
+    tl.fromTo(s.lines, { yPercent: 105 }, { yPercent: 0, duration: 0.14, stagger: 0.03, ease: 'power3.out' }, IN);
     tl.fromTo(q(v, '.stage__ui'), { opacity: 0 }, { opacity: 1, duration: 0.1, ease: 'none' }, 0.16);
     q(v, '.incl li').forEach((li, i) => {
-      const at = 0.24 + i * 0.1;
+      const at = 0.16 + i * 0.085;
       tl.fromTo(q(li, 'i'), { scaleX: 0 }, { scaleX: 1, duration: 0.06, ease: 'power3.out' }, at);
       tl.fromTo(q(li, 'span'), { opacity: 0, x: 14 }, { opacity: 1, x: 0, duration: 0.08, ease: 'power3.out' }, at + 0.01);
     });
-    tl.to(q(v, '.b5__copy, .stage__ui'), { y: 70, opacity: 0, duration: 0.16, ease: 'power2.in' }, 0.8);
+    tl.to(q(v, '.b5__copy, .stage__ui'), { y: 70, opacity: 0, duration: 0.12, ease: 'power2.in' }, 0.86);
   },
   // 6 orbit: the block swings in on its right edge and out on its left
   (v, tl) => {
@@ -81,13 +81,13 @@ const makers: Maker[] = [
   // 7 pull back: the heading settles from large as the ground falls away
   (v, tl) => {
     tl.fromTo(q(v, '.display'), { scale: 1.4, opacity: 0, transformOrigin: '0% 100%' }, { scale: 1, opacity: 1, duration: 0.26, ease: 'power3.out' }, IN);
-    tl.fromTo(q(v, '.b7__lead, .b7__label'), { opacity: 0 }, { opacity: 1, duration: 0.14, stagger: 0.08, ease: 'none' }, IN + 0.08);
+    tl.fromTo(q(v, '.b7__lead'), { opacity: 0 }, { opacity: 1, duration: 0.14, stagger: 0.08, ease: 'none' }, IN + 0.08);
     tl.to(q(v, '.b7__copy'), { scale: 1.22, opacity: 0, transformOrigin: '0% 100%', duration: 0.2, ease: 'power2.in' }, OUT);
   },
   // 8 descent: lines land from above and stay
   (v, tl) => {
     const s = new SplitText(q(v, '.display'), { type: 'lines', mask: 'lines' });
-    tl.fromTo(q(v, '.label'), { opacity: 0 }, { opacity: 1, duration: 0.1, ease: 'none' }, IN);
+    tl.fromTo(q(v, '.b8__say'), { opacity: 0 }, { opacity: 1, duration: 0.14, ease: 'none' }, IN + 0.12);
     tl.fromTo(s.lines, { yPercent: -110 }, { yPercent: 0, duration: 0.22, stagger: 0.04, ease: 'power3.out' }, IN);
     tl.fromTo(q(v, '.email, .style-line'), { y: -46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: 'power3.out' }, IN + 0.1);
     tl.fromTo(q(v, '.b8__act > *'), { y: -22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.18, stagger: 0.04, ease: 'power3.out' }, IN + 0.2);

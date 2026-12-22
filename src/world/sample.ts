@@ -1,6 +1,6 @@
 // The sample site, "Pindle & Wren", painted with canvas 2D from the page's own seven colour tokens.
 // One texture for the finished page, one for the board behind it (blueprint on the front, a print on the back).
-import { RECT, BAND, ART, pageRects, type Rect } from './layout';
+import { RECT, BAND, ART, pageRects, pageRaised, type Rect } from './layout';
 
 export interface Tokens { night: string; slate: string; dust: string; chalk: string; line: string; lamp: string; stake: string }
 
@@ -75,12 +75,10 @@ export function paintPage(t: Tokens, W: number): HTMLCanvasElement {
     const b = box(ART);
     g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip();
     g.fillStyle = t.line; g.fillRect(b.x, b.y, b.w, b.h);
-    const cx = b.x + b.w * 0.6, cy = b.y + b.h * 0.56, r = b.h;
-    const rings: [number, string][] = [[0.52, mix(t.line, t.chalk, 0.16)], [0.44, t.chalk], [0.38, t.line], [0.31, t.stake], [0.225, t.lamp]];
-    for (const [k, col] of rings) { g.fillStyle = col; g.beginPath(); g.arc(cx, cy, r * k, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = ink; g.beginPath(); g.moveTo(b.x, b.y + b.h);
-    for (let i = 0; i <= 40; i++) { const px = b.x + (b.w * i) / 40; g.lineTo(px, b.y + b.h * (0.8 - 0.06 * Math.sin(i * 0.23 + 1) - 0.03 * Math.sin(i * 0.61))); }
-    g.lineTo(b.x + b.w, b.y + b.h); g.fill();
+    // the shopfront, flat: this copy is only ever seen in the wet ground
+    g.fillStyle = t.chalk; for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? t.chalk : t.stake; g.fillRect(b.x + (b.w * i) / 12, b.y + b.h * 0.12, b.w / 12 + 1, b.h * 0.34); }
+    g.fillStyle = mix(t.line, t.night, 0.45); g.fillRect(b.x, b.y + b.h * 0.46, b.w, b.h * 0.1);
+    g.fillStyle = t.lamp; g.fillRect(b.x + b.w * 0.1, b.y + b.h * 0.56, b.w * 0.44, b.h * 0.3); g.fillRect(b.x + b.w * 0.66, b.y + b.h * 0.54, b.w * 0.2, b.h * 0.46);
     g.restore();
   }
   text('No. 01 / Morning', RECT.caption, 500, 0.2, mix(t.night, t.chalk, 0.3), { track: 0.06, base: 0.74 });
@@ -130,6 +128,22 @@ export function paintPage(t: Tokens, W: number): HTMLCanvasElement {
   return c;
 }
 
+/** What the raised parts throw on the slab behind them: a tight dark line where they touch it and a soft shadow down and to the right. */
+export function paintRelief(W: number): HTMLCanvasElement {
+  const H = Math.round((W * 15) / 24), c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!, u = W / 24;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  // the rectangles are drawn far off the canvas and only their shadows land on it
+  const off = W * 2;
+  const drop = (r: Rect, blur: number, dx: number, dy: number, a: number) => {
+    g.shadowColor = `rgba(0,0,0,${a})`; g.shadowBlur = blur * u; g.shadowOffsetX = off + dx * u; g.shadowOffsetY = dy * u; g.fillStyle = '#000';
+    g.fillRect((r[0] / 12) * W - off, H - (r[3] / 15) * H, ((r[1] - r[0]) / 12) * W, ((r[3] - r[2]) / 15) * H);
+  };
+  for (const [r, d] of pageRaised()) { drop(r, d * 1.5, d * 0.42, d * 0.62, 0.42); drop(r, 0.09, 0, 0.02, 0.55); }
+  return c;
+}
+
 /** Red: the blueprint of the layout (front of the board). Green: the print on the back of the board. */
 export function paintBoard(W: number): HTMLCanvasElement {
   const H = Math.round((W * 15) / 24);
@@ -165,6 +179,6 @@ export function paintBoard(W: number): HTMLCanvasElement {
   g.fillText('SAMPLE SITE. BUILT BY HUDMETA.', W / 2, H * 0.62);
   g.fillRect(W * 0.3, H * 0.69, W * 0.4, Math.max(2, u * 0.03));
   g.font = `500 ${Math.round(0.3 * u)}px ${TEXT}`;
-  g.fillText('NOT A CLIENT. ONE PAGE, SEVEN LAYERS.', W / 2, H * 0.76);
+  g.fillText('NOT A CLIENT. ONE PAGE, SIX LAYERS.', W / 2, H * 0.76);
   return c;
 }

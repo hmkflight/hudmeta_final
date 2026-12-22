@@ -243,7 +243,7 @@ if (want('lib')) {
     await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
     await page.waitForTimeout(300);
     await shot(page, 'lib-d-focus-close', { clip: { x: 720, y: 0, width: 720, height: 120 } });
-    await page.click('.lib__go');
+    await page.click('.lib__note .lib__go');
     await page.waitForTimeout(4500);
     await page.evaluate(() => window.__seekT(8.44));
     await shot(page, 'lib-d-email');

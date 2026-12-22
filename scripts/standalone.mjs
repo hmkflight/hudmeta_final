@@ -16,7 +16,11 @@ for (const f of assets) {
   if (f.endsWith('.css')) {
     html = html.replace(new RegExp(`<link[^>]+href="[^"]*${f.replace(/[.]/g, '\\.')}"[^>]*>`), () => `<style>${body}</style>`);
   } else if (f.endsWith('.js')) {
-    html = html.replace(new RegExp(`<script[^>]+src="[^"]*${f.replace(/[.]/g, '\\.')}"[^>]*></script>`), () => `<script type="module">${body.replace(/<\/script/g, '<\\/script')}</script>`);
+    // the library's stills are pictures, not code: they travel as data beside the script, so the browser never has to parse them as JavaScript
+    const stills = [];
+    let js = body.replace(/(["'`])(data:image\/webp;base64,[A-Za-z0-9+/=]+)\1/g, (_m, _q, uri) => `__stills[${stills.push(uri) - 1}]`);
+    if (stills.length) { js = `const __stills=JSON.parse(document.getElementById('stills').textContent);${js}`; html = html.replace('</head>', () => `  <script type="application/json" id="stills">${JSON.stringify(stills)}</script>\n</head>`); }
+    html = html.replace(new RegExp(`<script[^>]+src="[^"]*${f.replace(/[.]/g, '\\.')}"[^>]*></script>`), () => `<script type="module">${js.replace(/<\/script/g, '<\\/script')}</script>`);
   }
 }
 if (/assets\//.test(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, ''))) throw new Error('an asset reference survived');

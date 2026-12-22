@@ -36,9 +36,9 @@ export const CAM: CamKey[] = [
   { t: 1.58, p: [-14.6, 1.8, 24.6], l: [0, 8.4, 0], fov: 40, shift: [0.5, 0],
     pp: { p: [-8.4, 1.8, 38.6], l: [-1, 7.6, 0], fov: 52, shift: [0, 0.22] } },
   // 2 process: lateral truck, far enough back to hold the whole wall above the words
-  { t: 2.06, p: [-12, 2.6, 29.5], l: [-7, 7.3, 0], fov: 40, ease: 'inOut', shift: [0, 0],
+  { t: 2.06, p: [-9.5, 3.2, 35], l: [-5.5, 7.6, 0], fov: 40, ease: 'inOut', shift: [0, 0.255],
     pp: { p: [-12, 2.4, 40], l: [-6, 7.6, 0], fov: 56, shift: [0, 0.4] } },
-  { t: 2.66, p: [8, 2.6, 29.5], l: [3, 7.3, 0], fov: 40, shift: [0, 0],
+  { t: 2.66, p: [7, 3.2, 35], l: [2.4, 7.6, 0], fov: 40, shift: [0, 0.255],
     pp: { p: [6, 2.4, 40], l: [2, 7.6, 0], fov: 56, shift: [0, 0.4] } },
   // 3 week: square up, pass through the hero art, glide down the aisle
   { t: 2.86, p: [5, 8.6, 17], l: [5, 9.3, 0], fov: 42, ease: 'inOut' },
@@ -136,15 +136,19 @@ const track = (keys: TK[]) => (T: number): number => {
 export const STATE = {
   raise: track([[0.5, 0], [1.12, 1]]),
   build: track([[0.42, 0], [1.2, 1]]),
-  front: track([[1.7, -15, 'none'], [2.05, -13, 'none'], [2.62, 13.5, 'none']]),
+  front: track([[1.66, -15.5, 'none'], [1.78, -12.6, 'none'], [2.06, -8, 'none'], [2.62, 13.5, 'none']]),
   hall: track([[1.95, 0], [2.7, 1, 'out']]),
   live: track([[2.46, 0], [2.68, 1]]),
   warm: track([[5.62, 0], [6.16, 1]]),
-  self: track([[2.0, 0], [2.62, 0.62], [5.6, 0.62], [6.2, 0.82]]),
+  self: track([[1.74, 0.1], [2.1, 0.45], [2.62, 0.62], [5.6, 0.62], [6.2, 0.82]]),
   open: track([[2.6, 0], [2.84, 1], [5.7, 1], [5.86, 0]]),
   explode: track([[4.9, 0], [5.3, 0.62, 'out']]),
   fog: track([[0, 0.006], [0.5, 0.006], [1.1, 0.014], [5.7, 0.014], [6.2, 0.0042], [7.1, 0.0022], [7.7, 0.0022], [8.2, 0.005]]),
-  district: track([[5.8, 0], [6.6, 1]]),
+  district: track([[6.4, 0], [7.2, 1, 'none']]),
+  yours: track([[6.72, 0], [7.14, 1, 'none']]),
+  stakes: track([[5.7, 1], [5.95, 0]]),
+  /** the week lights up as the camera walks over it */
+  day: (T: number, i: number): number => sstep(3.02 + i * 0.17, 3.12 + i * 0.17, T),
   flag: track([[6.72, 0], [7.08, 1]]),
   ghost: track([[0.5, 0], [1.0, 1]]),
   paint: track([[1.6, 0], [2.0, 1]]),
@@ -153,7 +157,7 @@ export const STATE = {
 
 // reading-zone grade per beat: left, right, bottom, top. The scene darkens toward the base colour where type sits.
 const SCRIM: [number, number, number, number][] = [
-  [0.86, 0, 0.5, 0], [0.82, 0, 0, 0], [0, 0, 0.86, 0], [0.5, 0, 0, 0.85], [0.25, 0, 0.1, 0],
+  [0.86, 0, 0.5, 0], [0.82, 0, 0, 0], [0, 0, 0.9, 0], [0.5, 0, 0, 0.85], [0.25, 0, 0.1, 0],
   [0.66, 0, 0, 0], [0, 0.5, 0, 0.5], [0.5, 0, 0.5, 0], [0.5, 0, 0, 0.5],
 ];
 const sstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

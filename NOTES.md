@@ -112,3 +112,36 @@ Looked at d-b6, d-b8, p-b1, p-t01c, then both final sheets.
 - Hero: plan lines ran under "WEBSITES,". Camera pulled back 20% and shifted; the plan now sits wholly to the right of the type.
 - Studio: wall moved further right (lens shift 0.34 to 0.5) and the left grade made heavier.
 - Library on a phone, picked state: the name collided with the floor number. Swatches give way when a pick is showing.
+
+
+# Round 4 (six sites, portal, craft pass)
+
+## Per site: what the captures showed, and the fix
+- **Atrium.** Look 1: contour lines on the wall from sampled occlusion, and the colonnade was walled in. Occlusion is now worked out per surface and the side is open. Look 2: phone framing cut the stair; own camera offsets for tall screens. Also found here: an opaque bar over the canvas made Chromium cut 48 px off the bottom of the canvas. The bar is 98.5% opaque.
+- **Tideline.** Look 1: horizon too low, light shafts banded. Look 2: the grip sat on the headline on a phone; the scale's labels crossed the text there, so only the current one shows.
+- **Kiln.** Look 1: bottle necks closed up, drips were spikes. Look 2: rounded fingers with a bead; a pressed run came out in the wrong place and is now anchored to the glaze edge. The pour looked like flat blue; it has folds now.
+- **Signal.** Look 1: words cropped to the point of being unreadable and flags covering the headline. Look 2: words fill the width, stack in two rows on a phone, and shadows of unseen flags cross them.
+- **Orchard.** Look 1: the hero label was an arch too tall for its words. Look 2: label edges were measured before the page was laid out, so fruit fell through them.
+- **Brass.** Look 1: brass read as olive and the valves fell off the left edge. Look 2: a hole in the bell from overstepping; more steps and a thicker wall.
+
+## Look 3: other window shapes (scripts/shapes.mjs)
+- 1366x700: Kiln's headline was cut by the bottom edge, Brass's valves touched the type, Signal's line sat under a flag. 844x390: most sites overlapped themselves. 768x1024: Orchard's sticker covered a word. All fixed in one block at the end of library.css.
+
+## Defects found by the checks, not by looking
+- Signal could not be scrolled by wheel or keyboard with the art on: its words were pinned outside the scroller and took the input. The first version of the check set scrollTop by script and passed. It now uses real wheel events and keys on all six.
+- PageDown, End and the arrows were often ignored on the main page. Focus rests on a heading inside a pinned section. Round 3's build does the same. The keys now go through Lenis; six runs out of six.
+- Changing the address from one site to another wrote #library over it. Fixed.
+- The library's stills were counted as JavaScript in the single file. They are data beside the script now.
+
+## Final run (round 4)
+Build 2cc8f30e: text check clean, 62 of 62 behaviour checks, 5 of 5 hosting checks. Every sheet in shots/round4 was retaken from that build.
+
+## Round 5: revision pass on transitions and the Library
+Filmed every move frame by frame with a controlled clock, clicked every control at desktop and phone size, and reviewed each Library site as a client would.
+- **Site to site:** the site being left went black in four of five moves (its held picture was resized and wiped). It is now held while the next opens inside it.
+- **Doorway:** the room's controls flashed over the page for one frame, and framed headlines leaked outside the doorway. Both gone.
+- **Room:** captions wait for their frame to arrive; picking a style no longer moves them.
+- **Entering and leaving:** the drawn pointer goes on the click, blank holds are shorter, and leaving from further down a site clears the words before the page returns to its top.
+- **Kiln:** clean pot edges, the last wall is painted red, the active tag is the only blue one. **Tideline:** a painted buoy, a shoal, taller weed. **Signal:** headline clear of the flags on phones, smaller corner flags in small windows. **Atrium:** Noon sits inside the light. **Orchard:** labels fall and are slapped back on solid, a drawn crate, fruit at the foot of phone screens. **Brass:** ends on a composed view; words fade before the valves on phones.
+- **Checks:** 65 behavior, 5 hosting. Added: dragging selects no text, the held picture stays, the room never flashes.
+- **Still unverified:** speed on real hardware, Safari and Firefox, real touch.

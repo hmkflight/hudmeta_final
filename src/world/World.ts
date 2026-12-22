@@ -7,9 +7,13 @@ import {
   type IUniform,
 } from 'three';
 import * as S from './shaders';
-import { pageBlocks, modelExtras, plotLines, districtLines, KIND, LAYER, YOUR_PLOT, rnd, type Block, type Seg } from './layout';
-import { paintPage, paintBoard, type Tokens } from './sample';
+import { pageBlocks, modelExtras, plotLines, districtLines, KIND, LAYER, YOUR_PLOT, PAGE_W, PAGE_H, RECT, rnd, type Block, type Seg } from './layout';
+import { paintPage, paintBoard, paintRelief, type Tokens } from './sample';
 import { Room } from './room';
+import { Stage } from './stage';
+import { ARTS } from '../sites';
+import type { Frame } from '../sites/types';
+import { Pace } from '../pace';
 import { sampleCam, STATE, PORTRAIT_SCRIM, scrim, shortShift, SHORT_SCRIM, type CamState } from './route';
 
 type U = Record<string, IUniform>;
@@ -41,6 +45,11 @@ export class World {
   private lintelMat: ShaderMaterial[] = [];
   private groundMat!: ShaderMaterial;
   private flagMat!: ShaderMaterial;
+  private stakeMat!: ShaderMaterial;
+  private yourStakeMat!: ShaderMaterial;
+  /** share of the window's width the sample takes, and how wide its own SAMPLE SITE chip is on screen (0 when it is out of view) */
+  sampleShare = 0;
+  chipPx = 0;
   private artMats: ShaderMaterial[] = [];
   private pageTex!: Texture;
   private boardTex!: Texture;
@@ -48,6 +57,15 @@ export class World {
   room!: Room;
   /** 0: the page. 1: the library. Driven from outside so the doorway can be scrubbed. */
   portal = 0;
+  /** 0 at rest in front of a frame, 1 inside its site */
+  push = 0;
+  /** how far the next site has opened inside this one, and how big its opening is */
+  hop = 0;
+  grow = 0;
+  stage!: Stage;
+  /** what to draw this frame: which site, in what state. Set by the library before each update. */
+  site: { index: number; frame: Frame; lean: [number, number] } | null = null;
+  private rawMs = 16.7;
   private rtRoom!: WebGLRenderTarget;
   private targets: WebGLRenderTarget[] = [];
   private textures: Texture[] = [];
@@ -83,12 +101,7 @@ export class World {
   private dpr = 1;
   quality = 3;
   private lockQuality: number | null = null;
-  private frameEma = 16.7;
-  private refreshMs = 16.7;
-  private slowMs = 0;
-  private fastMs = 0;
-  private upWaitMs = 10000;
-  private lastUpAt = -1e9;
+  private pace = new Pace();
   private time = 0;
   intro = 0;           // 0..1, time driven
   private introGo = false;
@@ -130,7 +143,7 @@ export class World {
     opts.canvas.addEventListener('webglcontextrestored', () => {
       // three has rebuilt its own state by now; every render target is made again so no stale attachment survives
       this.lost = false;
-      if (this.built) { this.disposeTargets(); this.makeTargets(Math.max(2, this.bufW), Math.max(2, this.bufH)); }
+      if (this.built) { this.disposeTargets(); this.makeTargets(Math.max(2, this.bufW), Math.max(2, this.bufH)); this.stage.reset(); }
       this.onRestored?.();
     });
     if (this.lockQuality !== null) this.quality = this.lockQuality;
@@ -160,6 +173,7 @@ export class World {
       uPtr: { value: new Vector4(0, 2, 8, 0) },
       uSunDir: { value: new Vector3(0.375, 0.0, -0.927).normalize() },
       uPage: { value: null },
+      uRelief: { value: null },
     };
     const n = this.shared.uNight.value as Vector3;
     this.roomClear.setRGB(n.x * 0.5, n.y * 0.5, n.z * 0.5);
@@ -182,6 +196,8 @@ export class World {
     this.scene.add(this.hinge);
     const sh = this.shared;
     this.room = new Room(sh.uNight.value as Vector3, sh.uSlate.value as Vector3, sh.uChalk.value as Vector3, fontDisplay, this.phone, this.renderer.capabilities.getMaxAnisotropy());
+    this.stage = new Stage(this.renderer, ARTS, this.phone, sh.uChalk.value as Vector3);
+    if (this.lockQuality !== null) { this.stage.lock = this.lockQuality; this.stage.tier = this.lockQuality; }
     this.built = true;
     this.bufW = -1;
     this.applySize();
@@ -206,6 +222,7 @@ export class World {
     this.pageTex = mk(paintPage(this.tokens, w));
     this.boardTex = mk(paintBoard(Math.min(2048, max)));
     this.shared.uPage.value = this.pageTex;
+    this.shared.uRelief.value = mk(paintRelief(1024));
   }
 
   private artPlane(model: boolean): Mesh {
@@ -306,7 +323,7 @@ export class World {
     }
     // back wall, the lit slot, the plinth
     add(5, 0, -56.6, 17, 16.5, 1.0, KIND.SHEET, 0.7);
-    add(10.2, 1.2, -56.05, 0.42, 13.6, 0.12, KIND.EMIT, 0.9);
+    add(5, 11.22, -56.05, 14.4, 0.36, 0.12, KIND.EMIT, 0.9);
     add(5, 0, -50, 2.3, 1.5, 2.3, KIND.PANEL, 0.85);
     this.worldMat = this.mat(S.BLOCK_VERT, S.BLOCK_FRAG, this.blockUniforms(), { defines: { GROW_Y: '' } });
     this.worldMat.uniforms.uClad.value = 1;
@@ -315,19 +332,24 @@ export class World {
 
     // things that stand from the first frame: stakes, strings' posts, the flag
     const s: Block[] = [];
-    const stake = (x: number, z: number, h = 1.25, t = 0.075) => s.push({ x, y: 0, z, w: t, h, d: t, kind: KIND.CHALK, order: 0, rand: rnd(), layer: 0 });
+    const yours: Block[] = [];
+    const stake = (x: number, z: number, h = 1.25, t = 0.13, to = s) => to.push({ x, y: 0, z, w: t, h, d: t, kind: KIND.CHALK, order: 0, rand: rnd(), layer: 0 });
     for (const [x, z] of [[-17, 6], [17, 6], [-17, -21], [17, -21], [0, 6], [-17, -7.5], [17, -7.5]]) stake(x, z);
     // tall range poles: foreground for the low shots
-    for (const [x, z] of [[-20.5, 17.5], [-21.5, 2], [19, 13]]) stake(x, z, 3.4);
+    for (const [x, z] of [[-20.5, 17.5], [-21.5, 2], [19, 13]]) stake(x, z, 3.4, 0.11);
     // short stakes on the approach: foreground for the phone's view of the raise, below eye level so they never cross the wall
     for (const [x, z] of [[-8.6, 31.9], [-3.7, 24.7]]) stake(x, z, 1.25);
     const yp = YOUR_PLOT;
-    for (const [x, z] of [[yp.x0, yp.z0], [yp.x1, yp.z0], [yp.x0, yp.z1], [yp.x1, yp.z1]]) stake(x, z);
-    const still = this.mat(S.BLOCK_VERT, S.BLOCK_FRAG, this.blockUniforms(), { defines: { GROW_Y: '' } });
+    for (const [x, z] of [[yp.x0, yp.z0], [yp.x1, yp.z0], [yp.x0, yp.z1], [yp.x1, yp.z1]]) stake(x, z, 1.5, 0.2, yours);
+    const still = this.stakeMat = this.mat(S.BLOCK_VERT, S.BLOCK_FRAG, this.blockUniforms(), { defines: { GROW_Y: '' } });
     still.uniforms.uBuild.value = 1;
     still.uniforms.uClad.value = 1;
     still.uniforms.uDrawOn.value = 1;
     this.scene.add(this.instanced(s, still, true));
+    this.yourStakeMat = this.mat(S.BLOCK_VERT, S.BLOCK_FRAG, this.blockUniforms(), { defines: { GROW_Y: '' } });
+    this.yourStakeMat.uniforms.uClad.value = 1;
+    this.yourStakeMat.uniforms.uDrawOn.value = 1;
+    this.scene.add(this.instanced(yours, this.yourStakeMat, true));
 
     // the flag on your plot: it goes up as the camera pulls back to show the district
     const f: Block[] = [
@@ -403,7 +425,7 @@ export class World {
       const { tex, aspect } = this.textTexture(text, font);
       const geo = new PlaneGeometry(height * aspect, height);
       geo.rotateX(-Math.PI / 2);
-      const m = this.mat(S.TYPE_VERT, S.TYPE_FRAG, { uMap: { value: tex }, uShow: { value: 0 }, uTint: { value: tint }, uBright: { value: bright } },
+      const m = this.mat(S.TYPE_VERT, S.TYPE_FRAG, { uMap: { value: tex }, uShow: { value: 0 }, uTint: { value: tint }, uBright: { value: bright }, uWipe: { value: 0 }, uLit: { value: 0 } },
         { ...this.keepAlpha, side: DoubleSide });
       const mesh = new Mesh(geo, m);
       mesh.position.set(cx, 0.02, cz);
@@ -416,9 +438,10 @@ export class World {
     const yp = YOUR_PLOT;
     // YOURS is painted in the stake colour and turned a little toward the south-east, where every camera that sees it stands
     this.yoursMat = paint('YOURS', (yp.x0 + yp.x1) / 2, (yp.z0 + yp.z1) / 2 - 0.5, this.phone ? 8 : 13.5, sh.uStake.value as Vector3, 0.95, -0.16);
+    this.yoursMat.uniforms.uWipe.value = 1;
 
     // the week, painted down the aisle of the hall. Friday, the day it goes live, is in the lamp colour.
-    ['MON', 'TUE', 'WED', 'THU', 'FRI'].forEach((t, i) => this.lintelMat.push(paint(t, 5, -14.6 - i * 6.1, 3.7, (i === 4 ? sh.uLampC.value : sh.uChalk.value) as Vector3, i === 4 ? 0.9 : 0.5)));
+    ['MON', 'TUE', 'WED', 'THU', 'FRI'].forEach((t, i) => this.lintelMat.push(paint(t, 5, -14.6 - i * 6.1, 3.7, (i === 4 ? sh.uLampC.value : sh.uChalk.value) as Vector3, i === 4 ? 0.62 : 0.5)));
   }
 
   private buildModel(): void {
@@ -480,7 +503,7 @@ export class World {
       uBloom: { value: 1 }, uChroma: { value: 0 }, uGrain: { value: 0.05 }, uTime: { value: 0 }, uReveal: { value: 0 },
       uScrim: { value: new Vector4() }, uShade: { value: new Vector3() }, uRes: { value: new Vector2(1, 1) },
       tDepth: { value: null }, uCam: { value: new Vector4(0.3, 2400, 1, 1) }, uAo: { value: 0 },
-      tRoom: { value: null }, uDoor: { value: 0 }, uRim: { value: this.shared.uChalk.value },
+      tRoom: { value: null }, uDoor: { value: 0 }, uFlat: { value: 0 }, uRim: { value: this.shared.uChalk.value },
     });
     this.quad = new Mesh(geo, this.finalMat);
     this.quad.frustumCulled = false;
@@ -568,6 +591,7 @@ export class World {
     this.dpr = Math.min(window.devicePixelRatio || 1, cap, tier);
     const w = Math.max(2, Math.round(this.width * this.dpr)), h = Math.max(2, Math.round(this.height * this.dpr));
     this.camera.aspect = this.width / this.height;
+    this.stage?.resize(this.width, this.height);
     // assigning the same size again would still throw the drawing buffer away
     if (w === this.bufW && h === this.bufH) return;
     this.bufW = w;
@@ -578,37 +602,19 @@ export class World {
     this.makeTargets(w, h);
   }
 
+  get size(): [number, number] { return [this.width, this.height]; }
+
   setQuality(q: number, lock = false): void {
     this.quality = Math.max(0, Math.min(3, q));
-    if (lock) this.lockQuality = this.quality;
+    if (lock) { this.lockQuality = this.quality; this.stage.lock = this.quality; }
     this.applySize();
   }
 
-  /**
-   * Steps effects down before frames drop, and back up when there is room.
-   * Timed in milliseconds, not frames, and measured against the display's own interval, so it behaves the same at 60, 120 and 144 Hz.
-   * A step up that does not hold makes the next try wait four times longer.
-   */
   private adapt(dtMs: number): void {
-    // not during the load, not across a stall or a tab return, and not in the library (a cheap room says nothing about the page)
-    if (this.lockQuality !== null || dtMs > 250 || this.time < 2 || this.portal > 0) return;
-    const k = 1 - Math.exp(-dtMs / 200);
-    this.frameEma += (dtMs - this.frameEma) * k;
-    this.refreshMs = Math.max(6.9, Math.min(this.refreshMs, this.frameEma));
-    const slow = this.frameEma > 20, fast = this.frameEma < this.refreshMs * 1.15;
-    this.slowMs = slow ? this.slowMs + dtMs : 0;
-    this.fastMs = fast ? this.fastMs + dtMs : 0;
-    if (this.slowMs > (this.frameEma > 40 ? 400 : 900) && this.quality > 0) {
-      if (this.time - this.lastUpAt < 8) this.upWaitMs = Math.min(this.upWaitMs * 4, 600000);
-      this.setQuality(this.quality - 1);
-      this.slowMs = 0;
-      this.frameEma = this.refreshMs;
-    }
-    if (this.fastMs > this.upWaitMs && this.quality < (this.phone ? 2 : 3)) {
-      this.setQuality(this.quality + 1);
-      this.fastMs = 0;
-      this.lastUpAt = this.time;
-    }
+    // not during the load, and not in the library, which has its own controller (a room says nothing about the page)
+    if (this.lockQuality !== null || this.time < 2 || this.portal > 0) return;
+    const q = this.pace.step(dtMs, this.quality, this.phone ? 2 : 3);
+    if (q !== this.quality) this.setQuality(q);
   }
 
   /* ---------------------------------------------------------------- input */
@@ -678,9 +684,12 @@ export class World {
     this.lineMat.uniforms.uDistrict.value = STATE.district(T);
     const paint = STATE.paint(T);
     this.paintMats.forEach((m) => { m.uniforms.uShow.value = paint; });
-    this.yoursMat.uniforms.uShow.value = STATE.district(T);
+    this.yoursMat.uniforms.uShow.value = STATE.yours(T);
+    // the survey stakes come out once the building is up; the ones round your plot go in with the flag
+    this.stakeMat.uniforms.uBuild.value = STATE.stakes(T);
+    this.yourStakeMat.uniforms.uBuild.value = STATE.flag(T);
     const hallUp = STATE.hall(T);
-    this.lintelMat.forEach((m, i) => { m.uniforms.uShow.value = Math.max(0, Math.min(1, hallUp * 3 - 1.4 - i * 0.12)); });
+    this.lintelMat.forEach((m, i) => { m.uniforms.uShow.value = Math.max(0, Math.min(1, hallUp * 3 - 1.4 - i * 0.12)); m.uniforms.uLit.value = STATE.day(T, i); });
 
     // model: free spin with friction, a slow idle turn, explode from scroll until the visitor takes over
     if (!this.dragging) {
@@ -738,6 +747,8 @@ export class World {
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.camera.updateMatrixWorld();
 
+    this.measureSample(T);
+
     // inspection lamp: where the pointer ray meets the wall or the ground
     const idle = this.ptrActive < 0.5;
     this.tmp.set(idle ? 0.3 : this.ptrTarget.x, idle ? 0.16 : this.ptrTarget.y, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
@@ -783,7 +794,9 @@ export class World {
     const warm = sh.uWarm.value as number;
     (fm.uShade.value as Vector3).copy(sh.uNight.value as Vector3).multiplyScalar(0.55 - 0.1 * warm);
     fm.uDoor.value = this.portal;
-    if (this.portal > 0) this.room.update(dt, this.portal, this.width / this.height);
+    fm.uFlat.value = this.push * this.push;
+    this.rawMs = rawDt * 1000;
+    if (this.portal > 0) this.room.update(dt, this.portal, this.push, this.width / this.height);
   }
 
   render(): void {
@@ -792,6 +805,21 @@ export class World {
     const door = this.portal;
     const fu = this.finalMat.uniforms;
     if (door > 0.001) {
+      const s = this.site, st = this.stage, e = this.room.eye;
+      if (s) {
+        // one site is drawn per frame, whichever the visitor is looking at
+        const q = this.push * this.push, hopping = this.hop > 0 && st.held >= 0;
+        const z = hopping ? 1 + 0.8 * (1 - this.hop) : e[2];
+        st.draw(s.index, s.frame, hopping ? [s.lean[0] * this.hop, s.lean[1] * this.hop, z] : [e[0] * (1 - q) + s.lean[0] * q, e[1] * (1 - q) + s.lean[1] * q, z], this.rawMs);
+      }
+      const hop = st.held >= 0 ? this.hop : 0;
+      if (door > 0.999 && this.push > 0.9995 && (hop > 0 || (s && st.live === s.index))) {
+        const still = s ? this.room.stillOf(s.index) : null;
+        const im = still?.image as HTMLImageElement | undefined;
+        st.present(hop, this.grow, 0.35 * hop, still, [im?.naturalWidth || 1, im?.naturalHeight || 1]);
+        return;
+      }
+      this.room.setLive(st.live === this.room.index ? st.texture : null, st.size[0], st.size[1], this.rawMs / 1000);
       // the library is its own scene; it is the only thing drawn once the doorway has passed
       r.setRenderTarget(this.rtRoom);
       r.setClearColor(this.roomClear, 1);
@@ -833,6 +861,25 @@ export class World {
     r.render(this.quadScene, this.quadCam);
   }
 
+  /** where the sample is on screen, so its label can step in only when its own chip cannot be read */
+  private measureSample(T: number): void {
+    const onModel = T > 3.6 && T < 5.84;
+    const m = onModel ? this.model.children[0].children[0] : this.hinge;
+    if (onModel) this.model.updateMatrixWorld(); else this.hinge.updateMatrixWorld();
+    const at = (x: number, y: number, z: number) => { this.tmp.set(x, y, z).applyMatrix4(m.matrixWorld).project(this.camera); return this.tmp.z > 1 ? null : [this.tmp.x * 0.5 + 0.5, this.tmp.y * 0.5 + 0.5]; };
+    const a = at(-PAGE_W / 2, PAGE_H / 2, 0), b = at(PAGE_W / 2, PAGE_H / 2, 0);
+    const lo = a ? Math.max(0, Math.min(1, a[0])) : 0, hi = b ? Math.max(0, Math.min(1, b[0])) : 1;
+    const behind = !a && !b;
+    // the model turns and comes apart, so its face alone says too little about how much of the screen it takes
+    this.sampleShare = behind ? 0 : Math.abs(hi - lo) * (onModel ? 1.6 : 1);
+    const [c0, c1, y0, y1] = RECT.sample, ly = onModel ? LAYER.NAV * World.SPREAD * (this.explodeUser ?? STATE.explode(T)) : 0;
+    const p = at((c0 - 6) * 2, (y0 + y1) / 2, ly + 0.5), q = at((c1 - 6) * 2, (y0 + y1) / 2, ly + 0.5);
+    const seen = p && q && p[0] > 0 && q[0] < 1 && p[1] > 0 && p[1] < 0.93 && q[0] > p[0];
+    this.chipPx = seen ? (q![0] - p![0]) * this.width : 0;
+    // inside the hall, over its roof and behind the wall the page's face is not in view
+    if ((T > 3.05 && T < 3.6) || (!onModel && this.camera.position.z < 0.5)) this.sampleShare = 0;
+  }
+
   /** the library's programs, textures and target, ahead of the first visit */
   warmRoom(): void {
     if (!this.ready || this.lost) return;
@@ -852,6 +899,7 @@ export class World {
     this.disposeTargets();
     this.disposables.forEach((d) => d.dispose());
     this.room?.dispose();
+    this.stage?.dispose();
     this.renderer.dispose();
   }
 }

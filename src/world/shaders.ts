@@ -21,6 +21,7 @@ uniform vec3 uLampP;    // position of the lamp over the hall
 uniform vec4 uPtr;      // xyz world position of the inspection lamp, w strength
 uniform vec3 uSunDir;   // direction of the dawn sun on the horizon
 uniform sampler2D uPage;
+uniform sampler2D uRelief;  // shadows the raised parts of the page throw on it
 
 float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float hash21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -33,7 +34,7 @@ float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * v
 
 vec3 lampColor(){ return uLampC * vec3(1., .97, .9); }
 vec3 sunVec(){ return normalize(vec3(uSunDir.x, .2, uSunDir.z)); }
-const vec3 SLOT = vec3(10.2, 8., -55.4);
+const vec3 SLOT = vec3(5., 11.4, -55.2);   // a line of light across the back wall: the header rule of a page, switched on
 
 // Every neutral surface is a position on one tonal ramp built from the tokens: night, slate, dust, chalk.
 vec3 ramp(float t){
@@ -112,6 +113,7 @@ varying vec4 vData;
 varying vec2 vPage;
 varying float vClad;
 varying float vGrow;
+varying mat3 vBasis;
 void main(){
   float order = aData.x;
   float e = smoothstep(order * .62, order * .62 + .38, uBuild);
@@ -138,6 +140,7 @@ void main(){
   vSize = size;
   vLN = normal;
   vN = normalize(mat3(modelMatrix) * normal);
+  vBasis = mat3(modelMatrix);
   vData = aData;
   vGrow = e;
   vClad = uFront.z > .5 ? smoothstep(-.5, .5, (uFront.x - ic.x) / uFront.y) : uClad;
@@ -160,6 +163,7 @@ varying vec4 vData;
 varying vec2 vPage;
 varying float vClad;
 varying float vGrow;
+varying mat3 vBasis;
 
 void main(){
   float kind = vData.y;
@@ -181,9 +185,20 @@ void main(){
 #ifdef EXPLODE
   gridLayer = kind > 3.5 && kind < 4.5;
 #endif
+  // every edge is broken by a small chamfer: the surface leans toward the face next to it, and that sliver catches the light
+  float small = min(vSize.x, min(vSize.y, vSize.z));
+  float bw = clamp(small * .22, .012, .075);
+  vec3 lean = sign(vLocal) * (1. - smoothstep(vec3(0.), vec3(bw), dd)) * (1. - step(.5, an));
+  float px = max(fwidth(vWorld.x) + fwidth(vWorld.y) + fwidth(vWorld.z), 1e-4) * .5;
+  float seen = smoothstep(.25, 1.1, bw / px);          // once a chamfer is thinner than a pixel it is only a line of light
+  float cham = max(abs(lean.x), max(abs(lean.y), abs(lean.z)));
+  vec3 Nb = normalize(N + mat3(vBasis) * lean * 1.05 * seen);
+
   // unlit kinds: chalk stakes (4), the flag (5)
   if (kind > 3.5 && kind < 5.5 && !gridLayer) {
-    vec3 c = kind < 4.5 ? uChalk * (.55 + .3 * rnd) : uStake;
+    // a stake is a squared post with a painted top, shaded on its sides
+    vec3 c = kind < 4.5 ? mix(uDust, uChalk, .45) * (.26 + .5 * max(dot(Nb, normalize(vec3(-.6, .5, .62))), 0.) + .4 * uWarm * max(dot(Nb, sunVec()), 0.)) : uStake;
+    if (kind < 4.5) c = mix(c, uStake * (.5 + .5 * max(dot(Nb, normalize(vec3(-.6, .5, .62))), 0.)), step(vSize.y - .22, (vLocal.y + .5) * vSize.y) * step(vSize.y, 4.));
     if (kind > 4.5) c *= .86 + .3 * max(dot(N, normalize(vec3(.3, .5, .8))), 0.);
     gl_FragColor = vec4(applyFog(c, vWorld), kind > 4.5 ? .1 : 0.);
     return;
@@ -217,6 +232,8 @@ void main(){
   } else if (!gl_FrontFacing) discard;
 
   // ----- light as one scalar
+  vec3 Nf = N;
+  N = Nb;
   float hemi = N.y * .5 + .5;
   float keyN = max(dot(N, normalize(vec3(-.8, .46, .4))) * .8 + .2, 0.);
   keyN *= keyN * (1. - uWarm);
@@ -236,10 +253,24 @@ void main(){
     vec3 tex = vLN.z < -.5 ? mix(uChalk, uDust, .5) : texture2D(uPage, pageUv(vPage)).rgb;
     float lit = .16 + hemi * .1 + keyN * .4 + sun * .5 + uWarm * .16 + lampL * .34 + ptr * .5;
     float self = uSelf * mix(.5, 1., front);
-    col = tex * mix(lit, 1.03, self);
-    col *= mix(.6, 1., front);                         // sides sit back
+    // the slab takes the shadows of what stands on it; the raised parts take none
+    float slab = step(vSize.z, .27) * front;
+    float under = mix(1., texture2D(uRelief, pageUv(vPage)).r, slab * .9);
+    // enamel on board: a low sheen that moves with the viewer, broken a little by the brush
+    float br = vnoise(vWorld.xy * vec2(3., 46.));
+    vec3 Rf = reflect(-V, normalize(N + vec3(0., (br - .5) * .05, 0.)));
+    float sheen = pow(max(dot(Rf, normalize(vec3(-.45, .62, .64))), 0.), 14.);
+    col = tex * mix(lit, 1.0, self) * under;
+    // sides are cut edges: darker toward the slab, the color of the face at the front
+    float depthIn = clamp((vLocal.z + .5), 0., 1.);
+    col *= mix(mix(.30, .74, depthIn) * (.72 + .5 * hemi), 1., front);
+    // the chamfer: light along the top and left edges, shade along the bottom and right
+    float edgeLit = dot(lean, vec3(-.62, .78, 0.)) * front * seen;
+    col += (tex * .45 + uChalk * .28) * max(edgeLit, 0.) * mix(.55, .8, self);
+    col *= 1. - .42 * max(-edgeLit, 0.);
+    col += uChalk * sheen * .10 * front;
     col *= mix(.8, 1., gy);
-    col += fres * skyColor(reflect(-V, N)) * .12;
+    col += fres * skyColor(reflect(-V, N)) * .16;
     emit = uSelf * .07 * front;
   } else if (kind > 6.5) {
     // ----- the board: blueprint on the front, a print on the back
@@ -255,15 +286,22 @@ void main(){
     if (kind > .5 && kind < 1.5) expo = 1.18;
     else if (kind > 5.5) expo = .56;
     float L = .11 + hemi * mix(.16, .24, uWarm) + keyN * .68 + sun * 1.0 + lampL * .7 + ptr * .5;
-    L *= mix(.5, 1., gy);
+    L *= mix(.7, 1., gy);
 #ifndef GROW_Y
     float crev = smoothstep(0., .55, (vLocal.z + .5) * vSize.z);
     L *= mix(.45, 1., max(crev, step(.5, an.z)));
 #endif
     // fine board-marked grit, stretched along the long axis of each face
     vec3 gp = vWorld * vec3(3., 14., 3.) + vWorld.zxy * vec3(11., 2., 9.);
-    float grit = vnoise(gp.xy + gp.z) * .35 + vnoise(vWorld.xy * 47. + vWorld.zx * 31.) * .65;
-    L *= .9 + .2 * grit;
+    // cast in boards: a slow change of tone from one lift to the next, a fine joint between them, and hardly any grain
+    float lift = kind > 5.5 ? vWorld.y / 1.5 : (vWorld.x + vWorld.y + vWorld.z) * .22;
+    float tone = vnoise(vec2(floor(lift) * 3.7, rnd * 40.)) * .10 + vnoise(vWorld.xy * .5 + vWorld.zy * .7) * .10;
+    float joint = kind > 5.5 ? smoothstep(.0, max(.012, fwidth(lift) * 1.2), abs(fract(lift) - .5)) : 1.;
+    L *= (.90 + tone) * (.97 + .06 * vnoise(gp.xy + gp.z)) * mix(.8, 1., joint);
+    // where it stands on the ground, and where the roof sits on it
+    L *= mix(.42, 1., smoothstep(0., .9, vWorld.y)) ;
+    // the chamfer catches whatever light there is
+    L += seen * cham * (.10 + .34 * lampL + .26 * keyN + .30 * sun + .12 * ptr) * (.45 + .55 * max(dot(Nb, normalize(vec3(-.35, .8, .5))), 0.));
     col = ramp(L * expo);
     // light keeps its colour: lamp yellow inside, gold on sunlit faces, sky blue in the shade
     col *= mix(vec3(1.), mix(vec3(1.), uLampC, .55) * 1.18, clamp(lampL * 1.2, 0., 1.));
@@ -277,8 +315,16 @@ void main(){
   vec3 wire = gridLayer ? uLine * 1.05 : (gl_FrontFacing ? uChalk * mix(1., .62, smoothstep(24., 130., dist)) : uLine * .7) * (.72 + .5 * pl);
   vec3 solid = col + uChalk * line * (.03 + .2 * ptr) * (kind > 1.5 && kind < 2.5 ? .4 : 1.);
   vec3 draft = mix(uNight, uSlate, .5) * (.5 + .55 * keyN + .35 * hemi) * mix(.6, 1., gy) + uSlate * uChalk * ptr * 1.1 + fres * uSlate * .35;
+  // the colour front is a hot line of light: you watch the page being switched on
+  float hot = 0.;
+#ifndef GROW_Y
+#ifndef EXPLODE
+  { float d = vPage.x - uFrontX - (vLocal.y + .5) * .5; hot = exp(-d * d * 5.) * smoothstep(-15.2, -12.5, uFrontX) * (1. - smoothstep(12., 13.4, uFrontX)); solid += uLampC * exp(-abs(d) * .55) * step(d, 0.) * .16 * step(uFrontX, 13.4) * smoothstep(-15.2, -12.5, uFrontX); }
+#endif
+#endif
   vec3 outc = fill > .5 ? solid : mix(ghost > .5 ? draft : wire, wire, line * drawn);
-  gl_FragColor = vec4(applyFog(outc, vWorld), fill > .5 ? emit : 0.);
+  outc += uLampC * hot * (.35 + .65 * step(.02, line * drawn));
+  gl_FragColor = vec4(applyFog(outc, vWorld), max(fill > .5 ? emit : 0., hot * .7));
 }
 `;
 
@@ -298,7 +344,8 @@ void main(){
 }
 `;
 
-// A sun through concentric bands over two hills, drawn flat like a screen print. Rays turn, bands breathe.
+// The shopfront of the sample page: a striped canvas awning in low sun, its shadow on a painted wall, a lit window and a door.
+// Everything has a side toward the light and a side away from it. The canvas breathes; the shadow follows it.
 export const ART_FRAG = /* glsl */ `
 ${COMMON}
 uniform float uArtT;
@@ -306,6 +353,10 @@ varying vec2 vUv;
 varying vec3 vWorld;
 varying float vPx;
 float edge(float d){ return clamp(.5 - d / max(fwidth(d), 1e-5), 0., 1.); }
+float rect(vec2 p, vec2 c, vec2 h){ vec2 d = abs(p - c) - h; return max(d.x, d.y); }
+const float STR = 12.;
+// the lower edge of the awning at x: rounded tongues that lift and fall in the breeze
+float hem(float x, float t){ float u = fract(x * STR / 1.6667) - .5; float sway = .010 * sin(x * 4.2 - t * 1.1) + .006 * sin(x * 9.1 + t * 1.7); return .475 + sway + .045 * (1. - sqrt(max(1. - u * u * 3.9, 0.))); }
 void main(){
   const float AS = 12. / 7.2;
   vec2 p = vec2(vUv.x * AS, vUv.y);
@@ -316,30 +367,70 @@ void main(){
   if (ir < 0.) discard;
 #endif
   float t = uArtT;
-  vec2 c = vec2(.6 * AS, .44);
-  float r = length(p - c);
-  float ang = atan(p.y - c.y, p.x - c.x);
-  vec3 col = uLine;
-  // rays turning in the sky
-  float rays = step(.5, fract(ang * 9. / 6.28318 + t * .012));
-  col = mix(col, mix(uLine, uChalk, .13), rays * edge(.52 - r));
-  float br = .008 * sin(t * .5);
-  col = mix(col, mix(uLine, uChalk, .16), edge(r - (.52 + br)));
-  col = mix(col, uChalk, edge(r - (.44 + br * .8)));
-  col = mix(col, uLine, edge(r - (.38 + br * .6)));
-  col = mix(col, uStake, edge(r - (.31 - br * .5)));
-  col = mix(col, uLampC, edge(r - (.225 - br)));
-  // two hills
-  float h2 = .27 + .05 * sin(p.x * 2.1 + 4. + t * .03) + .02 * sin(p.x * 6.3);
-  col = mix(col, mix(uNight, uLine, .35), edge(p.y - h2));
-  float h1 = .2 + .06 * sin(p.x * 2.9 + 1.) + .03 * sin(p.x * 7.6 + t * .05);
-  col = mix(col, uNight, edge(p.y - h1));
-  // a row of small lit windows on the near hill: somebody is open
-  vec2 w = vec2(fract(p.x * 9.) - .5, p.y - (h1 - .06));
-  float win = edge(max(abs(w.x) - .12, abs(w.y) - .012)) * step(.62, hash11(floor(p.x * 9.) + 3.));
-  col = mix(col, uLampC, win);
-  col *= .96 + .08 * hash21(floor(gl_FragCoord.xy * .75));
-  float emit = .1;
+  vec2 S = vec2(.135, -.165);                          // where the sun throws a shadow, per unit of height off the wall
+  // ----- the wall: painted boards, lit from the upper left
+  float bd = fract(p.x * 13.); float brd = smoothstep(0., .05, bd) * smoothstep(1., .93, bd);
+  vec3 wall = mix(uLine, uChalk, .10) * (.80 + .10 * vnoise(vec2(floor(p.x * 13.) * 3.1, 2.)) + .05 * vnoise(p * vec2(60., 6.)));
+  wall *= mix(.74, 1., brd); wall += uChalk * .10 * smoothstep(.12, .04, abs(bd - .08));
+  // the awning's shadow falls long and soft down the wall
+  float sh = smoothstep(-.012, .022, p.y - (hem(p.x - S.x * 1.05, t) + S.y * 1.05));
+  float lit = 1. - .62 * sh;
+  vec3 col = wall * lit * mix(vec3(1.05, 1., .92), vec3(.80, .90, 1.08), sh);
+  // ----- the window: a deep frame, warm inside
+  vec2 wc = vec2(.54, .335); vec2 wh = vec2(.36, .155);
+  float fr = rect(p, wc, wh + .022), gl = rect(p, wc, wh);
+  col = mix(col, col * .55, edge(rect(p - S * .16, wc, wh + .022)) * (1. - edge(fr)));
+  vec3 frame = mix(uChalk, uDust, .12) * (.62 + .38 * lit); frame *= 1. - .28 * step(wc.y - wh.y, p.y) * step(p.x, wc.x - wh.x);
+  col = mix(col, frame, edge(fr));
+  vec2 q = (p - wc) / wh;
+  vec3 room = mix(uLampC * 1.02, mix(uLampC, uStake, .55) * .72, smoothstep(-.2, 1., length(q * vec2(.7, 1.) - vec2(-.1, .35))));
+  // a shelf with loaves and jars, each with a bright side and a dark one
+  float shelf = abs(q.y + .30) - .035; room = mix(room, mix(uNight, uStake, .30), edge(shelf));
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i); vec2 c = vec2(-.78 + fi * .31, -.265); float r1 = .085 + .035 * hash11(fi + 3.);
+    vec2 d = vec2((q.x - c.x) * 1.2, (q.y - c.y) * .52); float jar = mod(fi, 3.) < 1.5 ? length(d - vec2(0., r1 * .62)) - r1 : rect(d, vec2(0., r1 * 1.1), vec2(r1 * .62, r1 * 1.1)) - .008;
+    vec3 jc = mod(fi, 3.) < .5 ? mix(uStake, uNight, .25) : mod(fi, 3.) < 1.5 ? mix(uLampC, uStake, .45) : uChalk;
+    room = mix(room, jc * (.62 + .55 * smoothstep(r1, -r1, d.x + d.y * .4)), edge(jar));
+  }
+  room = mix(room, uNight, edge(rect(q, vec2(-.02, -.80), vec2(.86, .20)) ) * .55);
+  float mull = min(abs(q.x - .02) - .022, abs(q.y - .42) - .035);
+  room = mix(room, frame, edge(mull));
+  room = mix(room, uChalk, .30 * smoothstep(.10, .0, abs(q.x + q.y * .55 - .42)) * step(-.2, q.y));       // glare across the glass
+  room *= 1. - .45 * smoothstep(.10, .0, 1. - q.y) ;
+  col = mix(col, room, edge(gl));
+  // the sill, with its own shadow
+  col = mix(col, col * .5, edge(rect(p, vec2(.555, .150), vec2(.40, .016))));
+  col = mix(col, uChalk * (.92 * lit + .08), edge(rect(p, vec2(.54, .172), vec2(.40, .010))));
+  // ----- the door, standing open a little
+  vec2 dc = vec2(1.27, .235);
+  col = mix(col, col * .5, edge(rect(p - S * .14, dc, vec2(.165, .25))) );
+  col = mix(col, frame, edge(rect(p, dc, vec2(.165, .25))));
+  col = mix(col, uLampC, edge(rect(p, dc, vec2(.140, .228))));
+  float lx = (p.x - (dc.x - .140)) / .215; float skew = (p.y - dc.y) * (1. + .16 * lx);
+  vec3 leafc = uStake * (.66 + .30 * lit) * (1. - .18 * lx);
+  float pan = min(abs(rect(vec2(lx, skew), vec2(.5, .11), vec2(.30, .075))), abs(rect(vec2(lx, skew), vec2(.5, -.10), vec2(.30, .085))));
+  leafc *= 1. - .35 * smoothstep(.02, .0, pan);
+  col = mix(col, leafc, edge(max(max(-lx, lx - 1.), abs(skew) - .228) * .2));
+  // ----- the pavement
+  float gy = p.y - .012; col = mix(col, mix(uChalk, uDust, .5) * (.55 + .3 * smoothstep(.0, .3, p.x)), edge(gy));
+  // ----- the awning: canvas over ribs, brightest where it turns to the sun, the light coming through at the hem
+  float h = hem(p.x, t), top = .915;
+  float u = p.x * STR / AS; float id = floor(u), f = fract(u) - .5;
+  float up = (p.y - h) / (top - h);
+  float bil = .018 * sin(p.x * 3.1 - t * .8) * (1. - up);
+  float nrm = -f * 1.15 + bil * 9.;
+  float shade = .80 + .34 * clamp(-nrm * .62 + .42, 0., 1.) + .10 * up;
+  shade *= 1. - .20 * smoothstep(.42, .5, abs(f));                                                      // the seam over each rib
+  vec3 can = mod(id, 2.) < .5 ? uStake : uChalk;
+  can = can * shade + can * uLampC * .16 * smoothstep(.34, .0, up);
+  float val = smoothstep(.012, .0, abs(p.y - (.555 + .010 * sin(p.x * 4.2 - t * 1.1))));                  // the fold where the valance hangs
+  can *= 1. - .34 * val; can *= mix(.86, 1., smoothstep(.548, .572, p.y));
+  float aw = max(h - p.y, p.y - top);
+  col = mix(col, can, edge(aw));
+  // the box it rolls into
+  float bx = rect(p, vec2(AS * .5, .938), vec2(AS, .028)); col = mix(col, mix(uChalk, uDust, .25) * (.70 + .38 * smoothstep(.91, .965, p.y)), edge(bx));
+  col = mix(col, wall * 1.05, edge(.966 - p.y));
+  float emit = .05 + .12 * edge(gl);
 #ifndef MODEL
   col = mix(col, uLampC * 1.2, smoothstep(.05, 0., ir) * step(.001, uOpen));
 #endif
@@ -397,6 +488,10 @@ void main(){
   }
   float warmL = pool * uLive;
 
+  // the colour front lights the ground in front of it as it goes by
+  float fw = smoothstep(-15.2, -12.5, uFrontX) * (1. - smoothstep(12., 13.4, uFrontX)) * uRaise;
+  if (fw > .001 && P.z > 0.) { float fx = P.x - uFrontX; warmL += fw * 1.1 * exp(-fx * fx * .10 / (1. + P.z * .18)) * exp(-P.z * .13); }
+
   // the visitor's lamp
   vec3 Pp = uPtr.xyz - P;
   float ptr = uPtr.w * exp(-dot(Pp, Pp) * .009);
@@ -406,6 +501,21 @@ void main(){
   float shade = boxShadow(P + vec3(0., .02, 0.), sunVec());
   float sunL = uWarm * (1. - shade);
   L += sunL * (.12 + .05 * n2);
+
+  // where things stand on it: under every pillar, along the side walls, round the plinth
+  if (P.z < 1. && uHall > .02) {
+    vec2 pil = vec2(min(min(abs(P.x + 2.), abs(P.x - 0.)) - 1., min(abs(P.x - 10.), abs(P.x - 12.)) - 1.), 0.);
+    float px1 = min(min(abs(P.x + 3.), abs(P.x + 1.)), min(abs(P.x - 1.), min(abs(P.x - 9.), min(abs(P.x - 11.), abs(P.x - 13.)))));
+    float pz1 = abs(mod(P.z + 2., 4.) - 2.);
+    float inRow = step(P.z, -2.) * step(-42., P.z);
+    float pd = length(max(vec2(px1, pz1) - .23, 0.));
+    L *= 1. - uHall * inRow * (.55 * exp(-pd * 5.) + .25 * exp(-pd * 1.4)) ;
+    vec2 pq = abs(P.xz - vec2(5., -50.)) - 1.15; float pl = length(max(pq, 0.));
+    L *= 1. - uHall * (.6 * exp(-pl * 3.2) + .2 * exp(-pl * .9)) ;
+    float sw = min(abs(P.x + 3.), abs(P.x - 13.)); L *= 1. - uHall * .4 * exp(-sw * 2.2) * step(P.z, -4.) * step(-56., P.z);
+    L *= 1. - uHall * .5 * exp(-max(P.z + 56.1, 0.) * 1.1) * step(abs(P.x - 5.), 8.5);
+    pil.x *= 0.;
+  }
 
   // contact shadow along the foot of the wall
   float foot = exp(-abs(P.z - .4) * .5) * step(abs(P.x), 12.8) * uRaise;
@@ -498,7 +608,7 @@ void main(){
   float along = vAlong * vLen;
   float dash = 1.;
   if (group > .5 && group < 1.5) dash = step(.42, fract(along * .55));   // construction lines are dashed
-  float show = group < 2.5 ? smoothstep(0., .03, uDrawOn * 1.5 - vInfo.x * .5 - vAlong * .12) : uDistrict;
+  float show = group < 2.5 ? smoothstep(0., .03, uDrawOn * 1.5 - vInfo.x * .5 - vAlong * .12) : smoothstep(0., 26., uDistrict * 330. - length(vWorld.xz - vec2(5., -10.)));
   float chalk = .55 + .45 * vnoise(vWorld.xz * 6.);
   vec3 Pl = uPtr.xyz - vWorld;
   float pl = uPtr.w * exp(-dot(Pl, Pl) * .01);
@@ -532,6 +642,8 @@ uniform sampler2D uMap;
 uniform float uShow;
 uniform vec3 uTint;
 uniform float uBright;
+uniform float uWipe;    // 1: the paint goes down from left to right instead of fading in
+uniform float uLit;     // a day that has been reached is lit in the lamp's color
 varying vec2 vUv;
 varying vec3 vWorld;
 void main(){
@@ -540,10 +652,15 @@ void main(){
   float wear = .82 + .18 * smoothstep(.2, .7, fbm(vWorld.xz * 1.3));
   float pit = step(.1, vnoise(vWorld.xz * 34.));
   float a = smoothstep(.35, .65, m) * uShow * wear * mix(.6, 1., pit);
+  // paint seen almost edge on would smear into stripes: it is let go before that, and its mip level is what filters it on the way
+  vec3 tv = cameraPosition - vWorld;
+  float graze = tv.y / length(tv);
+  a *= smoothstep(.085, .15, graze);
+  if (uWipe > .5) a = smoothstep(.35, .65, m) * wear * mix(.6, 1., pit) * smoothstep(.085, .15, graze) * smoothstep(0., .05, uShow * 1.1 - vUv.x - .05 * vnoise(vWorld.xz * 2.));
   if (a < .01) discard;
   vec3 Pp = uPtr.xyz - vWorld;
   float ptr = uPtr.w * exp(-dot(Pp, Pp) * .03);
-  vec3 col = uTint * (uBright + .16 * uWarm + .6 * ptr);
+  vec3 col = mix(uTint, uLampC, uLit * .85) * (uBright * (1. + .55 * uLit) + .16 * uWarm + .6 * ptr);
   col += uTint * lampColor() * lampAt(vWorld, vec3(0., 1., 0.)) * .5;
   gl_FragColor = vec4(applyFog(col, vWorld), a * .95);
 }
@@ -650,6 +767,7 @@ uniform float uGrain;
 uniform float uTime;
 uniform float uReveal;
 uniform float uDoor;    // 0 the page, 1 the library
+uniform float uFlat;    // 1 inside a site: its picture is shown as it is, without this page's grade
 uniform vec3 uRim;      // chalk
 uniform vec4 uScrim;    // left, right, bottom, top
 uniform vec3 uShade;    // colour the scrim falls to
@@ -693,7 +811,7 @@ void main(){
       col = texture2D(tScene, vUv).rgb;
     }
     // contact shading, held back on bright surfaces where its grain would read as dirt
-    if (uAo > .01) col *= mix(1., contact(), uAo * (1. - .75 * smoothstep(.3, .75, dot(col, vec3(.333)))));
+    if (uAo > .01) col *= mix(1., contact(), uAo * (1. - .95 * smoothstep(.16, .42, dot(col, vec3(.333)))));
     if (uBloom > .001) {
       vec3 b = texture2D(tBloomA, vUv).rgb * .6 + texture2D(tBloomB, vUv).rgb * .9;
       col += b * uBloom;
@@ -725,10 +843,10 @@ void main(){
     col = mix(col, room, inside * smoothstep(.1, .32, uDoor));
     col = mix(col, uRim, rim);
   }
-  col *= 1. - r2 * .55;
+  col *= 1. - r2 * .55 * (1. - uFlat);
   col *= uReveal;
   float gr = hash(vUv * uRes + fract(uTime) * 311.7) - .5;
-  col += gr * uGrain * (.6 + .4 * (1. - dot(col, vec3(.333))));
+  col += gr * uGrain * (1. - uFlat) * (.6 + .4 * (1. - dot(col, vec3(.333))));
   gl_FragColor = vec4(col, 1.);
 }
 `;

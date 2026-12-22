@@ -29,7 +29,7 @@ const still = root.classList.contains('still');
 /* ------------------------------------------------------------ beats and the scroll-to-T map */
 
 // pinned length of each beat, in viewport heights
-const PIN = [1.1, 1.4, 2.4, 1.3, 1.4, 2.2, 1.5, 1.4, 1.3];
+const PIN = [1.1, 1.4, 2.4, 1.3, 1.95, 2.85, 1.5, 1.4, 1.3];
 const REST = [0, 0.45, 0.76, 0.48, 0.5, 0.66, 0.5, 0.5, 0.62];
 
 interface Beat { el: HTMLElement; view: HTMLElement; start: number; end: number; st?: ScrollTrigger }
@@ -99,6 +99,19 @@ window.addEventListener('touchstart', () => {
   pendingY = null;
   lenis.scrollTo(lenis.scroll, { immediate: true, force: true });
 }, { passive: true });
+
+// The scrolling keys go through the same smoothing as the wheel. Left to the browser they are often lost, because focus
+// rests on a heading inside a pinned section, and a fixed box is not something the page can be scrolled from.
+window.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLElement;
+  if (!lenis || lenis.isStopped || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || t.matches?.('input, textarea, select') || (e.key === ' ' && t.matches?.('a, button'))) return;
+  const h = window.innerHeight, y = lenis.targetScroll, end = maxScroll();
+  const to = ({ PageDown: y + h * 0.875, PageUp: y - h * 0.875, ' ': y + (e.shiftKey ? -h : h) * 0.875, ArrowDown: y + 40, ArrowUp: y - 40, Home: 0, End: end } as Record<string, number>)[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  pendingY = null;
+  lenis.scrollTo(Math.max(0, Math.min(end, to)), { force: true, lerp: 0.14 });
+});
 
 document.addEventListener('click', (e) => {
   const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
@@ -212,7 +225,7 @@ async function bootWorld(): Promise<void> {
     await w3.warm();
     if (still || capture) w3.skipIntro(); else w3.startIntro();
     snap = true;
-    if (library.isOpen()) library.setDoor(1);
+    library.worldReady();
     if (!w3.lost) root.classList.add('gl');
     window.setTimeout(() => world?.warmRoom(), capture ? 0 : 2500);
   } catch (err) {
@@ -228,6 +241,7 @@ async function bootWorld(): Promise<void> {
 const library = initLibrary({
   world: () => (world && world.ready && !world.lost ? world : null),
   still,
+  capture,
   stopScroll: () => {
     // a jump that was still travelling is finished at once, so the page is never left between two beats
     if (pendingY !== null) { jumpTo(pendingY); pendingY = null; }
@@ -243,6 +257,7 @@ const library = initLibrary({
 
 let lastTime = 0;
 let frames = 0;
+let wanted = 0;
 const footer = document.querySelector<HTMLElement>('.ftr');
 const b8copy = document.querySelector<HTMLElement>('.b8__copy');
 let onPaper = false;
@@ -262,8 +277,8 @@ gsap.ticker.add((time) => {
   if (snap || still) { Tsmooth = T; snap = false; } else Tsmooth += (T - Tsmooth) * (1 - Math.exp(-dt / 0.16));
   markBeat(Tsmooth);
   if (footer) { const paper = footer.getBoundingClientRect().top < 48; if (paper !== onPaper) { onPaper = paper; root.classList.toggle('on-paper', paper); } }
-  // the sample site is on screen from the colour front to the last pull-back; it is labelled for all of that
-  const tag = Tsmooth > 1.95 && Tsmooth < 7.9;
+  // the sample carries its own chip; the fixed line steps in only while the sample is big on screen and that chip cannot be read
+  const tag = !!world?.ready && Tsmooth > 1.9 && world.sampleShare > 0.24 && world.chipPx < (showTag ? 92 : 82);   // two limits, so a swaying model never makes it blink
   if (tag !== showTag) { showTag = tag; root.classList.toggle('show-tag', tag); }
   // the closing copy clears before it would pass under the header on the way to the footer
   if (b8copy && measured && !still) {
@@ -271,10 +286,15 @@ gsap.ticker.add((time) => {
     if (f !== b8fade) { b8fade = f; b8copy.style.opacity = f === 1 ? '' : f.toFixed(3); b8copy.style.pointerEvents = f < 0.2 ? 'none' : ''; }
   }
   tickPointer(dt);
+  // captures draw only the frames somebody is waiting for
+  if (capture && world?.ready && wanted <= 0) return;
+  library.tick(dt, time);
   if (world && world.ready && !covered) {
     world.update(Tsmooth, dt, Math.abs(Tsmooth - prev) / dt, raw);
+    library.hang();
     world.render();
     frames++;
+    if (wanted > 0) wanted--;
   }
 });
 
@@ -358,7 +378,7 @@ const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTim
     const i = beats.findIndex((b) => b.el.id === id);
     if (i > 0) goTo(i, true);
   }
-  if (location.hash === '#library') library.open(0, true);
+  library.fromHash(location.hash, true);
   // let the first paint of type happen before any shader work
   requestAnimationFrame(() => setTimeout(() => { void bootWorld(); }, 0));
   const hadFonts = document.fonts.status === 'loaded';
@@ -370,6 +390,7 @@ const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTim
 
 const settle = (n: number) => new Promise<void>((resolve) => {
   const target = frames + n;
+  wanted = Math.max(wanted, n);
   const start = performance.now();
   const check = () => { if (frames >= target || !world || performance.now() - start > 20000) resolve(); else requestAnimationFrame(check); };
   check();
@@ -390,11 +411,23 @@ w.__seek = async (p: number) => {
   await settle(3);
 };
 w.__seekT = (t: number) => (w.__seek as (p: number) => Promise<void>)(tToY(t) / maxScroll());
-w.__info = () => ({ max: maxScroll(), still, hasGL, ready: !!world?.ready, lost: !!world?.lost, buffer: [canvas.width, canvas.height], T: Tsmooth, quality: world?.quality, beats: beats.map((b, i) => ({ id: b.el.id, start: b.start, end: b.end, rest: restY(i) })) });
+w.__info = () => ({ max: maxScroll(), still, hasGL, ready: !!world?.ready, lost: !!world?.lost, buffer: [canvas.width, canvas.height], T: Tsmooth, quality: world?.quality, sample: { share: world?.sampleShare ?? 0, chip: world?.chipPx ?? 0 }, beats: beats.map((b, i) => ({ id: b.el.id, start: b.start, end: b.end, rest: restY(i) })) });
 w.__quality = (qv: number) => world?.setQuality(qv, true);
 w.__pointer = (x: number, y: number) => world?.setPointer(x, y);
 w.__explode = (v: number) => { if (world) world.explodeUser = v; };
 w.__spin = (v: number) => { if (world) { world.spin = v; world.spinVel = 0; } };
 w.__settle = settle;
-w.__library = async (open: boolean, index = 0) => { if (open) library.open(index, true); else library.close(true); await settle(4); };
+w.__library = async (open: boolean, index = 0) => { if (open) { library.open(index, true); if (library.state().mode === 'site') library.leave(true); library.focus(index); await siteReady(); await settle(capture ? 3 : 4); if (capture) { for (let k = 0; k < 14; k++) await settle(1); } } else { library.close(true); await settle(4); } };
 w.__door = async (v: number) => { library.setDoor(v); await settle(3); };
+
+// inside the library: jump into a site, hold it anywhere along its way in, and wait until its own shader is what is on screen
+const siteReady = async () => { const t0 = performance.now(); while (world && !(library.state().ready) && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 30)); };
+w.__site = async (i: number, o: { push?: number; arr?: number; hop?: number; y?: number; t?: number; ptr?: number[] } = {}) => {
+  if (!library.isOpen()) library.open(i, true);
+  if (library.state().index !== i || library.state().mode !== 'site') { if (library.state().mode === 'site') library.leave(true); library.focus(i); library.enter(i, true); }
+  await siteReady();
+  library.probe({ push: 1, arr: 1, y: 0, ...o });
+  await siteReady();
+  await settle(2);
+};
+w.__lib = () => ({ ...library.state(), gl: world ? { geo: world.renderer.info.memory.geometries, tex: world.renderer.info.memory.textures, prog: world.renderer.info.programs?.length } : null, tier: world?.stage.tier, art: world?.stage.size });

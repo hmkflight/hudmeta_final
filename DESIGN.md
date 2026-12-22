@@ -221,3 +221,39 @@ Each panel is one fragment shader with layered depth: the shader works out where
 - **Hero art.** On the building it opens like an iris when step 05 lands and closes again as the camera leaves the hall.
 - **Library text.** Its opacity is tied to the doorway's progress instead of a timer, so the words never appear before the room does.
 - **Lockups.** Changed in four beats, not three: process (one line, low band), week (sentence then one giant line), care (numeral first), plot (line first, bottom left, label as a caption).
+
+---
+
+# Round 4: six sites you can walk into, and a craft pass
+
+This replaces section C of round 2 (the six posters) and any line above that it contradicts. The art direction is LIBRARY-DIRECTION.md; this is what was decided while building it.
+
+## The portal
+- Every frame in the room has the window's own proportions, so the one in focus can fill the view exactly. `push` 0 to 1 walks the camera in while the lens opens from 36 to 58 degrees.
+- Each site's picture is drawn through a window camera (`siteRay` in src/sites/glsl.ts): the eye stands behind and to one side of the glass in the room and arrives at its own place at the end of the walk, so perspective carries on without a jump.
+- The type in the frame is the site's real HTML, laid over the picture with a CSS matrix from the room camera. It is never a texture, so it stays sharp at any distance.
+- `arr` runs -1 to 0 as the frame passes (the picture empties) and 0 to 1 as the site arrives in its own way. Going next holds the current picture and opens the next site in its own frame inside it.
+- Rendering (src/world/stage.ts): one site per frame, into a texture with a pixel budget per tier divided by the site's own cost, then an edge-smoothed bicubic upscale. The time-based controller (src/pace.ts) is shared with the main page but judged separately. Shaders compile when a frame takes focus. Leaving the library frees the textures and keeps the compiled programs.
+
+## The six
+| Site | Skeleton | Picture | Touch |
+|---|---|---|---|
+| Kiln | Shelves scrolled sideways; words and tags hang under one line | Raymarched glazed pots | Press a pot and glaze runs |
+| Tideline | One tall section; the waterline decides ink or pale | Swell above, light shafts, weed and sand below | Pull the waterline |
+| Signal | Hard cuts between full-screen blocks; four corner flags | Real cloth geometry with a shadow map | Pull a flag |
+| Atrium | Two columns of twelve, text where the sun falls; a plan as the menu | Raymarched white room, sun worked out analytically | Move the sun |
+| Orchard | Overlapping printed labels at angles; stickers along the bottom | Shaded fruit over CPU circle physics | Throw the fruit |
+| Brass | One tube down the page; text in the crook of each bend, titles set along it | Raymarched horn, velvet curtain | Press a valve and light runs the tube |
+
+Signal was meant to snap. Snapping trapped the wheel, so the page under it scrolls freely and only the picture and words cut.
+
+## Main page
+- Length 24.95 screens at 1440x900 (was 23.7): the price holds for more than half of its scroll, and "what you get" gained 0.65 of a screen.
+- Hand-offs: the colour front is a line of light that switches the page on; the weekdays light as they are walked over; the district draws itself outward and YOURS is painted left to right.
+- Edges carry a shaded chamfer; raised parts throw painted shadows on their slab; pillars, walls and plinth darken the ground where they stand.
+- The blue twelve-column layer is gone. The blueprint is the back board, which is what shows when the layers come apart: six layers.
+- The lit slot is now a level line across the back wall, above the price and clear of the header button.
+- Sample hero art: a shopfront with a striped awning in low sun.
+- Labels with a square stay on hero, process, price and care only. Smallest text is 13 px.
+- Sample label: the chip in the sample's header leads. The fixed line shows only while the sample is large and that chip is under about 82 px wide.
+- Scrolling keys go through the same smoothing as the wheel.

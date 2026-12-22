@@ -3,7 +3,7 @@
 // and the relief blocks here read the same numbers, so the chalk plan, the texture and the model always agree.
 
 export const KIND = { STRUCT: 0, PANEL: 1, PAGE: 2, EMIT: 3, CHALK: 4, FLAG: 5, SHEET: 6, BOARD: 7 } as const;
-export const LAYER = { BOARD: 0, GRID: 1, FOOT: 2, ROWS: 3, ART: 4, HEAD: 5, NAV: 6 } as const;
+export const LAYER = { BOARD: 0, FOOT: 1.2, ROWS: 2.2, ART: 3.2, HEAD: 4.2, NAV: 5.2 } as const;
 
 export const PAGE_W = 24;
 export const PAGE_H = 15;
@@ -66,7 +66,7 @@ const page: Row[] = [
   [R.logo, 0.42, K.PAGE, Y.NAV], [R.link1, 0.3, K.PAGE, Y.NAV], [R.link2, 0.3, K.PAGE, Y.NAV], [R.link3, 0.3, K.PAGE, Y.NAV], [R.link4, 0.3, K.PAGE, Y.NAV],
   [R.cta, 0.7, K.PAGE, Y.NAV],
   // headline
-  [R.kicker, 0.3, K.PAGE, Y.HEAD], [R.h1a, 0.62, K.PAGE, Y.HEAD], [R.h1b, 0.62, K.PAGE, Y.HEAD], [R.h1c, 0.62, K.PAGE, Y.HEAD],
+  [R.kicker, 0.3, K.PAGE, Y.HEAD], [R.h1a, 0.36, K.PAGE, Y.HEAD], [R.h1b, 0.36, K.PAGE, Y.HEAD], [R.h1c, 0.36, K.PAGE, Y.HEAD],
   [R.para, 0.32, K.PAGE, Y.HEAD], [R.btn, 0.66, K.PAGE, Y.HEAD],
   // content rows
   [R.tile, 0.8, K.PAGE, Y.ROWS], [R.colHead, 0.4, K.PAGE, Y.ROWS], [R.colPara, 0.3, K.PAGE, Y.ROWS], [R.colLink, 0.44, K.PAGE, Y.ROWS],
@@ -99,14 +99,13 @@ const toBlock = ([[c0, c1, y0, y1], depth, kind, layer]: Row): Block => {
 
 export function pageBlocks(): Block[] { return page.map(toBlock); }
 
-// only on the model: the board is whole behind the hero art, and the 12 columns stand as their own layer
+// only on the model: the board is whole behind the hero art. Its blueprint is what shows when the layers come apart.
 export function modelExtras(): Block[] {
-  const out: Block[] = [toBlock([[5.5, 11.5, 5.8, 13], -0.3, K.BOARD, Y.BOARD])];
-  for (let c = 0; c < 12; c++) {
-    out.push({ x: (c - 6) * 2 + 0.16, y: 0, z: 0, w: 2 - 0.32, h: 15, d: 0.05, kind: K.CHALK, order: c / 12, rand: 0.4, layer: Y.GRID });
-  }
-  return out;
+  return [toBlock([[5.5, 11.5, 5.8, 13], -0.3, K.BOARD, Y.BOARD])];
 }
+
+/** the parts that stand proud of their slab, and by how much: they throw a shadow on it */
+export function pageRaised(): [Rect, number][] { return page.filter((r) => r[2] === K.PAGE && r[1] > 0.27).map((r) => [r[0], r[1]]); }
 
 /** every rectangle of the layout, for the blueprint drawing */
 export function pageRects(): Rect[] { return page.filter((r) => r[2] === K.PAGE).map((r) => r[0]); }
