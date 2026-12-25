@@ -215,6 +215,7 @@ export function initLibrary(d: LibraryDeps): Library {
       items[sites.indexOf(s)].style.setProperty('--still', `url("${url}")`);
       if (!d.world()) moreStills(s.def.key, portrait).forEach((u, n) => s.el.style.setProperty(`--still${n + 1}`, `url("${u}")`));
       const img = new Image();
+      img.crossOrigin = 'anonymous';   // a frame without an origin of its own may only draw pictures it was given this way
       img.src = url;
       img.decode().then(() => { const i = sites.indexOf(s); const go = () => { const w = d.world(); if (w) w.room.setStill(i, img); else if (isOpen()) window.setTimeout(go, 400); }; go(); }).catch(() => { /* the frame shows its own colour instead */ });
     });
