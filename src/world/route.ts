@@ -67,9 +67,9 @@ export const CAM: CamKey[] = [
     pp: { p: [116, 118, 200], l: [28, 0, -6], fov: 44, shift: [0, 0.14] } },
   // 8 start: come down over the empty plot. Sky above the horizon for the words, YOURS below it, the flag whole in frame.
   { t: 8.14, p: [48, 6.4, 21], l: [39, 5.2, -12], fov: 54, ease: 'inOut', hold: true, shift: [0, 0],
-    pp: { p: [46.5, 13, 46], l: [46, 2, 0], fov: 56, shift: [0, 0.42] } },
+    pp: { p: [46.5, 13, 46], l: [46, 2, 0], fov: 61, shift: [0, 0.42] } },
   { t: 9.0, p: [47.7, 6.8, 20.2], l: [39, 5.5, -12], fov: 54, shift: [0, 0],
-    pp: { p: [46.3, 13.4, 45], l: [46, 2.3, 0], fov: 56, shift: [0, 0.42] } },
+    pp: { p: [46.3, 13.4, 45], l: [46, 2.3, 0], fov: 61, shift: [0, 0.42] } },
 ];
 
 export interface CamState { p: V3; l: V3; fov: number; shift: [number, number] }

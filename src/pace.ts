@@ -16,7 +16,9 @@ export class Pace {
     this.clock += dtMs;
     this.ema += (dtMs - this.ema) * (1 - Math.exp(-dtMs / 200));
     this.refresh = Math.max(6.9, Math.min(this.refresh, this.ema));
-    this.slowMs = this.ema > 20 ? this.slowMs + dtMs : 0;
+    // a steady 30 a second is a phone saving its battery (Low Power Mode) or a browser holding a framed page back, not a page that is too heavy: fewer pixels would not make it faster
+    const held = this.ema >= 31 && this.ema <= 36;
+    this.slowMs = this.ema > 20 && !held ? this.slowMs + dtMs : 0;
     this.fastMs = this.ema < this.refresh * 1.15 ? this.fastMs + dtMs : 0;
     if (this.slowMs > (this.ema > 40 ? 400 : 900) && tier > 0) {
       if (this.clock - this.lastUp < 8000) this.upWait = Math.min(this.upWait * 4, 600000);

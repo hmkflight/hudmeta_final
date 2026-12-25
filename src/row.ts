@@ -26,7 +26,8 @@ export interface Row {
   frame(): HTMLIFrameElement | null;
 }
 
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');   // never half an emoji
+/** one short line of plain text, never with half an emoji in it (written without lookbehind, which an older iPhone cannot read at all) */
+const text = (v: unknown, max: number) => (typeof v === 'string' ? Array.from(v.replace(/\s+/g, ' ').trim()).filter((c) => !/^[\ud800-\udfff]$/.test(c)).slice(0, max).join('') : '');
 export const cleanPick = (p: unknown): RowPick | null => {
   if (!p || typeof p !== 'object') return null;
   const o = p as Record<string, unknown>;

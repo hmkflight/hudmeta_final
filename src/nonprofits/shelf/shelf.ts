@@ -13,7 +13,7 @@ export class Shelf implements View {
   boxes: Box[] = []; coin = makeCoin(); wall = new Color(HERO);
   /** 0 hero, 1..8 at a box */
   p = 0; still = false; px = 0; py = 0; clearRect: () => Rect;
-  hung = false; private sx = 0; private sy = 0; private amp = 0;
+  hung = false; private sx = 0; private sy = 0; private amp = 0; private lastP = -1; private beat = 0;
   private sun; private floor: Mesh; private walls = [new Color(HERO)]; private t = 0; private look = new Vector3(); private eye = new Vector3();
   private fall: { i: number; t: number; done: () => void } | null = null;
   constructor(private e: Engine, clear: () => Rect) {
@@ -22,7 +22,7 @@ export class Shelf implements View {
     this.floor = new Mesh(new PlaneGeometry(130, 40), new ShadowMaterial({ opacity: 0.26, color: '#1a0c08' })); this.floor.rotation.x = -Math.PI / 2; this.floor.position.set(35, -0.14, 0); this.floor.receiveShadow = true; s.add(this.floor);
     s.add(this.coin.root);
   }
-  add(d: Def) { const b = makeBox(d); this.scene.add(b.root); this.boxes.push(b); this.walls.push(new Color(d.shelf.wall)); return b; }
+  add(d: Def) { const b = makeBox(d); this.scene.add(b.root); this.boxes.push(b); this.e.renderer.shadowMap.needsUpdate = true; this.walls.push(new Color(d.shelf.wall)); return b; }
   clear() { return this.clearRect(); }
   redrawSigns() { for (const b of this.boxes) (b.body.userData.sign as Mesh).userData.redraw(); this.e.wake(); }
   /** the wall colour at p, for the page to share */
@@ -34,7 +34,7 @@ export class Shelf implements View {
   get busy() { return !!this.fall; }
   /** the hello: the coin jumps and spins, and the boxes hop one after another. 1 = settled. */
   hello = 1; hop(on: boolean) { this.hello = on ? 0 : 1; if (on) this.e.wake(); }
-  cancel() { this.fall = null; }
+  cancel() { this.fall = null; this.e.renderer.shadowMap.needsUpdate = true; }
   tick(_now: number, dt: number) {
     if (!this.still) this.t += dt;
     let more = !this.still && this.p < 8.2;
@@ -44,6 +44,10 @@ export class Shelf implements View {
     if (Math.abs(gx - this.sx) + Math.abs(gy - this.sy) + Math.abs(idle - this.amp) > 0.003) more = true; else { this.sx = gx; this.sy = gy; this.amp = idle; }
     if (this.fall) { this.fall.t += dt * this.fast; more = true; }
     if (this.hello < 1) { this.hello = Math.min(1, this.hello + dt / 1.5); more = true; }
+    // the shadows are nearly half the drawing here: while nothing but a little steam moves, every third frame is enough
+    const sm = this.e.renderer.shadowMap; sm.autoUpdate = false;
+    if (this.fall || this.hello < 1 || Math.abs(this.p - this.lastP) > 0.0005 || this.beat++ % 3 === 0) sm.needsUpdate = true;
+    this.lastP = this.p;
     this.pose(this.p, this.t, this.fall ? this.fall.t : -1);
     if (this.fall && this.fall.t > 1.75) { const f = this.fall.done; this.fall = null; f(); }
     return more;

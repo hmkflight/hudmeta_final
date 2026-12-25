@@ -49,7 +49,7 @@ export default defineConfig({
   base: './',
   plugins: [words(), share(), early()],
   build: {
-    target: 'es2022',
+    target: ['es2020', 'safari15.4', 'chrome100'],
     outDir: 'dist',
     emptyOutDir: true,
     assetsInlineLimit: 0,

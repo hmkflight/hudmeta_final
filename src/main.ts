@@ -179,9 +179,12 @@ const buildScroll = () => {
   ctx = gsap.context(() => {
     beats.forEach((b, i) => {
       const tl = makeTimeline(i, b.view);
+      // each section is a tall block with a view that sticks to the top of the window (main.css). The browser holds it in place itself: held by
+      // script instead, it slid away and snapped back whenever a phone scrolled faster than the page could answer.
+      b.el.style.height = `${b.view.offsetHeight + Math.round(window.innerHeight * PIN[i])}px`;
       b.st = ScrollTrigger.create({
         trigger: b.el, start: 'top top', end: () => '+=' + Math.round(window.innerHeight * PIN[i]),
-        pin: b.view, pinSpacing: true, scrub: capture ? true : 0.25, animation: tl, invalidateOnRefresh: true,
+        scrub: capture ? true : 0.25, animation: tl, invalidateOnRefresh: true,
         onRefresh: (self) => { b.start = self.start; b.end = self.end; },
       });
     });

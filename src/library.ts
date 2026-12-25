@@ -128,11 +128,13 @@ export function initLibrary(d: LibraryDeps): Library {
   let quiet = false, late = false, undo: { to: string; at: number } | null = null;
   const url = (h: string) => h || location.pathname + location.search;
   const depth = () => { const n = (history.state as { hm?: unknown } | null)?.hm; return typeof n === 'number' ? n : 0; };
-  const pushHash = (h: string, fresh = false) => { if (quiet) return; try { if (location.hash !== h) history.pushState({ hm: fresh ? 0 : depth() + 1 }, '', url(h)); } catch { /* a sandboxed frame may refuse */ } };
+  const pushHash = (h: string, fresh = false) => { if (quiet) return; try { if (location.hash !== h) history.pushState({ hm: fresh ? 0 : depth() + 1, rm: roomAt }, '', url(h)); } catch { /* a sandboxed frame may refuse */ } };
   const setHash = (h: string) => { if (quiet) return; try { history.replaceState(history.state, '', url(h)); } catch { /* same */ } };
-  const goHome = (to: string) => {
+  /** the entry the room itself stands on, so a site or the row can be left for the room and not for the page */
+  let roomAt = 0;
+  const goHome = (to: string, level = 0) => {
     if (quiet) return;
-    const n = depth();
+    const n = depth() - level;
     if (n > 0) { undo = { to, at: performance.now() }; history.go(-n); } else if (location.hash !== to) setHash(to);
   };
   const hush = <T>(f: () => T): T => { const was = quiet; quiet = true; try { return f(); } finally { quiet = was; } };
@@ -291,7 +293,7 @@ export function initLibrary(d: LibraryDeps): Library {
     arrange();
     focus(i, true);
     if (!/^#(library|nonprofits)/.test(location.hash)) prevHash = location.hash;
-    if (cameFrom === 'library' || instant) setHash('#library'); else pushHash('#nonprofits');
+    if (cameFrom === 'library') { roomAt = depth() + 1; pushHash('#library'); roomAt = depth(); } else pushHash('#nonprofits');
     tl?.kill(); doorT?.kill();
     makeRoom();
     if (instant || calm() || !d.world()) setDoor(1);
@@ -331,7 +333,7 @@ export function initLibrary(d: LibraryDeps): Library {
     };
     // leaving for the email: the page is moved to its last beat behind the room, so the doorway closes onto it
     if (toStart) d.goToStart();
-    if (!toStart) goHome(prevHash); else if (index === ROW && location.hash.startsWith('#nonprofits')) pushHash('#start', true); else setHash('#start');
+    if (!toStart) goHome(prevHash); else pushHash('#start', true);
     tl?.kill(); doorT?.kill();
     arrange();
     if (instant || calm() || !d.world()) { setDoor(0); done(); return; }
@@ -385,6 +387,8 @@ export function initLibrary(d: LibraryDeps): Library {
     said.textContent = `${s.def.name}, a sample site`;
     if (index === ROW) {
       d.world()?.stage.park();
+      // the last step of the walk leaves the page a hair smaller than the window, and nothing is drawn after this to finish it
+      place(ROW, '', 1); shade(0);
       said.textContent = row.ready() ? 'Nonprofits, eight website concepts' : 'Still loading the nonprofit concepts';
       const my = walk, all = wantAll; wantAll = false;
       const here = () => mode === 'site' && index === ROW && !closing && walk === my;
@@ -410,7 +414,7 @@ export function initLibrary(d: LibraryDeps): Library {
   const enter = (i: number, instant = false) => {
     if (mode !== 'room' || closing || (held && !instant)) return;
     if (i !== index) focus(i, true);
-    if (index === ROW) { row.to(rowBox); pushHash('#nonprofits' + (rowBox ? '/' + rowBox : '')); } else setHash('#library/' + DEFS[index].key);
+    if (index === ROW) { row.to(rowBox); pushHash('#nonprofits' + (rowBox ? '/' + rowBox : '')); } else pushHash('#library/' + DEFS[index].key);
     sites[index].scroll.scrollTop = 0; sites[index].y = 0;
     tl?.kill();
     if (instant || calm() || !d.world()) { walk++; arrived(); return; }
@@ -449,7 +453,7 @@ export function initLibrary(d: LibraryDeps): Library {
   const turnBack = () => {
     if (mode !== 'in' || closing) return;
     if (index === ROW && cameFrom === 'page') { close(); return; }
-    goHome('#library');
+    goHome('#library', roomAt);
     walk++; tl?.kill(); rowBox = ''; wantAll = false;
     const t = Math.max(0.4, 1.45 * push.v);
     mode = 'out'; arrange();
@@ -459,7 +463,7 @@ export function initLibrary(d: LibraryDeps): Library {
   const leave = (instant = false) => {
     if (mode !== 'site' || closing) return;
     if (index === ROW) { leaveRow(instant); return; }
-    setHash('#library');
+    goHome('#library', roomAt);
     const s = sites[index];
     tl?.kill();
     if (instant || calm() || !d.world()) { backInRoom(); return; }
@@ -479,7 +483,7 @@ export function initLibrary(d: LibraryDeps): Library {
 
   const leaveRow = (instant: boolean) => {
     if (resting && !instant) return;
-    goHome('#library');
+    goHome('#library', roomAt);
     rowBox = ''; cameFrom = 'library';
     const my = ++walk;
     tl?.kill();
@@ -651,7 +655,7 @@ export function initLibrary(d: LibraryDeps): Library {
   });
   window.addEventListener('keydown', (e) => {
     if (!isOpen()) return;
-    if (e.key === 'Escape') { e.preventDefault(); if (closing) return; if (mode === 'room') { if (held && cameFrom === 'library') { goHome('#library'); letGo(); } else close(); } else if (mode === 'in') turnBack(); else if (index === ROW) stepOut(); else leave(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (closing) return; if (mode === 'room') { if (held && cameFrom === 'library') { goHome('#library', roomAt); letGo(); } else close(); } else if (mode === 'in') turnBack(); else if (index === ROW) stepOut(); else leave(); return; }
     if (mode === 'site' && index === ROW) return;
     if (mode === 'site') {
       // the scrolling keys move the site wherever focus happens to be: on its heading, its navigation or the bar above it
@@ -688,6 +692,8 @@ export function initLibrary(d: LibraryDeps): Library {
   const ROW_AT = /^#(?:nonprofits|library\/nonprofits)(?:\/([a-z]+))?\/?$/i;
   /** #library opens the room, #library/kiln opens that site, #nonprofits/table opens that box. Nothing is written: the address is already right. */
   const fromHash = (hash: string, instant: boolean): boolean => hush(() => {
+    const rm = (history.state as { rm?: unknown } | null)?.rm;
+    roomAt = typeof rm === 'number' ? Math.min(rm, depth()) : depth();
     const np = ROW_AT.exec(hash);
     if (np) {
       const box = (np[1] ?? '').toLowerCase();

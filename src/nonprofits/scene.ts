@@ -26,7 +26,7 @@ export class Stage {
   home() { this.run++; this.world?.dispose(); this.world = null; this.def = null; this.dusk = false; this.onsky(false); this.shelf.cancel(); this.e.view = this.shelf; this.e.wake(); }
   /** build a world; the old picture stays up until it is ready */
   async open(d: Def, c: Choice) {
-    const my = ++this.run; this.world?.dispose(); this.world = null; this.e.blank(d.palettes[c.pal].bg);
+    const my = ++this.run; this.world?.dispose(); this.world = null; this.e.renderer.shadowMap.autoUpdate = true; this.e.blank(d.palettes[c.pal].bg);
     const m = await d.load(); if (my !== this.run) return false;
     const w = m.make({ renderer: this.e.renderer, env: this.e.env, low, reduced: reduced.matches, palette: d.palettes[c.pal], cause: c.cause });
     this.world = w; this.def = d; this.dusk = false; this.onsky(false); Object.assign(this.s, { p: 0, acts: 0, since: 99, t: 0 }); this.goal = 0;

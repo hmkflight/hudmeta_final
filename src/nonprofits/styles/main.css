@@ -6,6 +6,7 @@ body{min-height:100svh;overflow-x:clip}
 h1,h2,h3{font-weight:400;text-wrap:balance;overflow-wrap:break-word}
 a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:2px}
 button,input{font:inherit;color:inherit}
+a,button,input,label,summary{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #10100e!important;outline-offset:3px;box-shadow:0 0 0 3px #fff,0 0 0 8px #fff!important;border-radius:8px}
 [tabindex='-1']:focus,[tabindex='-1']:focus-visible{outline:0!important;box-shadow:none!important}
@@ -212,3 +213,10 @@ dialog{border:0;padding:0;color:#0B2A22;background:#fff}
 
 /* a phone's own bar or notch over the page: headings and the list start below it */
 @media (max-width:760px){#evidence>:first-child,#standard>:first-child,#fit>:first-child,#contact>:first-child{margin-top:var(--st,env(safe-area-inset-top,0px))}#all{margin:calc(12px + var(--st,env(safe-area-inset-top,0px))) auto auto;max-height:calc(100dvh - 24px - var(--st,env(safe-area-inset-top,0px)) - var(--sb,env(safe-area-inset-bottom,0px)))}}
+
+/* phones held sideways */
+@media (max-height:360px) and (orientation:landscape){.js .row .hero h1{font-size:1.6rem!important}}
+@media (max-height:500px) and (orientation:landscape){.w .flow .ch{position:relative}.ready .w .flow .ch::before{content:"";position:absolute;z-index:-1;inset:0 -12% 0 0;background:linear-gradient(90deg,var(--sky,var(--bg)) 80%,#0000);pointer-events:none}
+#fitter{inset:58px 8px 8px auto;width:min(400px,54vw);max-height:none;border-radius:22px}#fitter .org{display:none}}
+@media (max-width:760px){.pile .coin{margin-top:20px}.src a{padding:11px 0}#bar a,#bar button{min-width:44px;justify-content:center}}
+@media (pointer:coarse){html:has(#all[open]){overflow:hidden}}

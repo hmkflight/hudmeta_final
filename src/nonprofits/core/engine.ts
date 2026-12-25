@@ -31,7 +31,8 @@ export class Engine {
   private cap = low ? 1.5 : 2; private scale = 1; private slow = 0; private fast = 0; private tried = 0; private avg = 16;
 
   constructor(public canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: devicePixelRatio < 2.5, powerPreference: 'high-performance', alpha: false });
+    this.renderer = new WebGLRenderer({ canvas, antialias: low || devicePixelRatio < 2.5,   // phones are drawn at 1.5 pixels a point however fine the screen, so their edges need it
+      powerPreference: 'high-performance', alpha: false });
     const r = this.renderer;
     r.outputColorSpace = SRGBColorSpace; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = true;
@@ -79,7 +80,7 @@ export class Engine {
   private watch(ms: number) {
     if (ms > 200) return;
     this.avg += (ms - this.avg) * 0.05;
-    if (this.avg > 24) this.slow++; else this.slow = 0;
+    if (this.avg > 36 || (this.avg > 24 && this.avg < 31)) this.slow++; else this.slow = 0;   // a steady 30 a second is a phone in Low Power Mode, and fewer pixels do not help it
     if (this.slow > 90 && this.tried < 3) {
       const before = this.avg; this.tried++; this.slow = 0; this.scale *= 0.8; this.size();
       setTimeout(() => { if (this.avg > before * 0.92) { this.scale /= 0.8; this.tried = 3; this.size(); } }, 2500);

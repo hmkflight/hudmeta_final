@@ -91,7 +91,9 @@
 .n-nonprofits { font-family: "Bowlby One"; font-size: min(calc(var(--t-display) * .5), 3.55vw, 8svh); letter-spacing: -.015em; }
 
 /* the nonprofit row hangs in the seventh frame as a page of its own */
-.row-page { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; background: #BFE8D4; transition: opacity 260ms linear; }
+/* as tall as the visible window from the start, so nothing inside moves when the visitor arrives; the strip below it is only seen in the frame */
+.at-site .site.s-nonprofits { height: 100lvh; background: #BFE8D4; }
+.row-page { position: absolute; inset: 0 0 auto; width: 100%; height: 100dvh; border: 0; opacity: 0; pointer-events: none; background: #BFE8D4; transition: opacity 260ms linear; }
 .row-page.is-up { opacity: 1; }
 .at-site .row-page { pointer-events: auto; }
 .row-page:focus { outline: none; }   /* the page inside shows its own focus */
@@ -574,3 +576,17 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .gl .lib__do .btn { flex: none; }
   .gl .lib__close { padding: 0 var(--s3); letter-spacing: .04em; }
 }
+
+/* phones with the browser's bars showing: the sample sites */
+@media (max-aspect-ratio: 6/5) and (max-height: 760px) {
+  .ki-hint { display: none; } .ki-1 .ki-h { top: calc(var(--bar) + 8px); font-size: min(12vw, 6.5vh); } .ki-c, .ki-3 .ki-c, .ki-4 .ki-c { top: calc(var(--y) + 106px); }
+  .ki-t, .ki-4 .ki-t { font-size: min(11.6vw, 6.4vh); } .ki-p { margin-top: 8px !important; font-size: 16px; line-height: 1.35; } .ki-a { margin-top: 10px; min-height: 44px; } .ki-foot { top: calc(var(--bar) + 14px); bottom: auto; }
+  .br-h { font-size: min(16.6vw, 7.8vh); }
+  .gl .s-brass .site__scroll { -webkit-mask-image: linear-gradient(to top, transparent 118px, #000 138px); mask-image: linear-gradient(to top, transparent 118px, #000 138px); }
+}
+@media (max-aspect-ratio: 6/5) and (max-height: 600px) { .ki-4 .ki-p { display: none; } }
+@media (max-aspect-ratio: 6/5) and (max-width: 599px) {
+  .or-dot { bottom: calc(16vh + 60vw); }
+  .gl .si-s:nth-child(n+2) .si-l { background: var(--k); color: #fff; padding: 8px 14px 10px !important; min-height: 0; text-wrap: balance; }
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 380px) { .gl .lib__item .body, .ki-4 .ki-p { display: none; } }

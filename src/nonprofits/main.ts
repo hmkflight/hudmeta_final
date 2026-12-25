@@ -37,6 +37,8 @@ function read(el: HTMLElement, items: HTMLElement[]): Track {
   return { el, items, marks, bar: hd, tops: b.map(r => r.top - base), bots: b.map(r => r.bottom - base), flow, mid, head: items[0].children[0].getBoundingClientRect().bottom - base };
 }
 function measure() {
+  // a frame that is not shown has no size: nothing measured in it would be true
+  if (!(def ? wrap : row).getBoundingClientRect().width) return;
   const keep = held ?? (track ? spot() : null), was = track?.el; held = null;
   if (dead && track) { track = def ? { ...track, items: $$('.ch', wrap) } : { ...track, items: $$('.stop', row) }; } stills();
   track = def ? read($('.track', wrap), $$('.ch', wrap)) : read(row, $$('.stop', row));
@@ -66,20 +68,23 @@ function clear(q: number): Rect {
   const i = clamp(Math.floor(q), 0, n - 2), f = smooth(clamp((q - i - 0.1) / 0.8)), a = one(i), b = one(i + 1);
   return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), w: lerp(a.w, b.w, f), h: lerp(a.h, b.h, f) };
 }
-const piles = $$('.pile'); let last = -1;
+const HERO = '#BFE8D4';
+const piles = $$('.pile'); let last = -1, inked = '';
 function onScroll() {
   if (!track) return; p = place(); if (!held) lastSpot = spot();
   const show = still.matches ? Math.round(p) : p, now = Math.round(p);
   if (!track.flow) track.items.forEach((el, i) => { const o = 1 - clamp((Math.abs(show - i) - (def ? 0.14 : 0.1)) / (def ? 0.16 : 0.13)) - (!def && i === 8 ? clamp((scrollY - track.marks[8]) / (H * 0.3)) : 0); el.style.opacity = Math.max(0, o).toFixed(3); el.style.pointerEvents = o > 0.6 ? 'auto' : 'none'; const inn = still.matches ? 0 : (i - show) * 46; el.style.transform = o > 0 && inn ? `translate3d(0,${inn.toFixed(1)}px,0)` : ''; });
   else track.items.forEach(el => { el.style.opacity = el.style.pointerEvents = el.style.transform = ''; });
+  // on the smallest phones the words scroll over the picture: it steps back between chapters
+  $('#stage').style.opacity = stage && def && track.flow && tall ? String(1 - clamp((Math.abs(p - now) - 0.2) / 0.2)) : '';
   const past = scrollY > track.marks[track.marks.length - 1] + H * 0.98;
   if (stage) {
     stage.asleep = paused || past || waiting;
-    if (def) { const f = p - Math.floor(p); stage.goal = Math.floor(p) + smooth(clamp((f - 0.2) / 0.6)); }
-    else { stage.shelf.p = show; stage.shelf.still = still.matches || paused || past || waiting; stage.shelf.hung = waiting; const c = `#${stage.shelf.tint(show).getHexString()}`; doc.style.setProperty('--bg', c); }
+    if (def) { if (doc.style.backgroundColor) doc.style.backgroundColor = ''; const f = p - Math.floor(p); stage.goal = Math.floor(p) + smooth(clamp((f - 0.2) / 0.6)); }
+    else { stage.shelf.p = show; stage.shelf.still = still.matches || paused || past || waiting; stage.shelf.hung = waiting; const c = `#${stage.shelf.tint(show).getHexString()}`; doc.style.backgroundColor = c; if (now !== last) doc.style.setProperty('--bg', now ? defs[now - 1].shelf.wall : HERO); }
     if (!past) stage.e.wake();
   } else if (!def) doc.style.setProperty('--bg', now ? defs[now - 1].shelf.wall : '#BFE8D4');
-  if (!def) { row.style.setProperty('--now', String(now)); const s = now ? defs[now - 1].shelf.ink : '#0B2A22'; doc.style.setProperty('--ink', past ? '#0B2A22' : s); }
+  if (!def) { row.style.setProperty('--now', String(now)); const s = now ? defs[now - 1].shelf.ink : '#0B2A22'; const ink = past ? '#0B2A22' : s; if (ink !== inked) { inked = ink; doc.style.setProperty('--ink', ink); } } else inked = '';
   if (past && !def && !still.matches) for (const el of piles) { const r = el.getBoundingClientRect(); el.style.setProperty('--f', smooth(clamp((innerHeight - r.top - 40) / (innerHeight * 0.36))).toFixed(3)); }
   hold.hidden = still.matches || dead; row.style.cursor = '';
   if (now !== last) { last = now; if (!def) for (const k of [now - 1, now, now - 2]) fontFor(defs[k]); }
@@ -89,6 +94,9 @@ let lenis: import('lenis').default | null = null;
 
 /* ---- in and out of a box ---- */
 let busy = false;
+/** while the coin drops, the page holds still. Listened for only then: a page that might refuse a touch makes the phone wait for it on every scroll. */
+const refuse = (e: Event) => e.preventDefault();
+const hush = (on: boolean) => { busy = on; for (const ev of ['wheel', 'touchmove'] as const) on ? addEventListener(ev, refuse, { passive: false }) : removeEventListener(ev, refuse); };
 function build(d: Def) {
   def = d; fontFor(d); const next = defs[(defs.indexOf(d) + 1) % defs.length];
   wrap.className = 'w'; wrap.innerHTML = html(d, next, choice(d), d.slug === 'strings'); home.hidden = true; wrap.hidden = false;
@@ -96,7 +104,7 @@ function build(d: Def) {
   fill(wrap, d, choice(d)); $<HTMLInputElement>('#fname').value = name; host.title(`${d.title}, a nonprofit website concept by Hudmeta`); last = -1;
 }
 async function open(d: Def, push = true, coin = true) {
-  if (busy) return; busy = true; all.open && all.close();
+  if (busy) return; hush(true); all.open && all.close();
   try {
     if (push) host.push(`#${d.slug}`, { box: d.slug, y: scrollY });
     const c = choice(d), i = defs.indexOf(d); veil.style.setProperty('--veil', d.palettes[c.pal].bg);
@@ -109,7 +117,7 @@ async function open(d: Def, push = true, coin = true) {
     build(d); lenis?.resize(); scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true, force: true }); measure();
     await Promise.race([picture(d), new Promise(r => setTimeout(r, 1500))]);
     row.classList.remove('gone'); $('h1', wrap).focus({ preventScroll: true }); await fade(0);
-  } finally { busy = false; veil.style.opacity = '0'; settle(); }
+  } finally { hush(false); veil.style.opacity = '0'; settle(); }
 }
 /** the 3D for the open box; the words never wait long for it */
 let broken = false;
@@ -121,20 +129,19 @@ async function picture(d: Def) {
 /** Back or Forward pressed while a box was opening: catch up with the address */
 function settle() { const d = bySlug(host.at().slice(1)); if (d && d !== def) void open(d, false, false); else if (!d && def) void leave(false, host.at()); }
 async function leave(push = true, to = '') {
-  if (!def || busy) return; lastPick = taken(def); to = sect(to) ? to : ''; busy = true; const i = defs.indexOf(def);
+  if (!def || busy) return; lastPick = taken(def); to = sect(to) ? to : ''; hush(true); const i = defs.indexOf(def);
   if (!waiting) { veil.style.setProperty('--veil', defs[i].shelf.wall); await fade(1); } snd?.stop();
   def = null; unfill(); wrap.hidden = true; wrap.innerHTML = ''; home.hidden = false; bar.innerHTML = barHome; label(); $('nav', bar).append(hold); skip.href = '#evidence'; skip.textContent = 'Skip the boxes'; doc.classList.remove('dusk'); $<HTMLInputElement>('#n0').value = name; if (broken) { broken = false; dead = !!stage?.e.lost; doc.classList.toggle('dead', dead); doc.classList.toggle('ready', !dead); } host.title('Nonprofit website concepts by Hudmeta'); last = -1;
   if (push) host.push(to); stage?.home(); measure();
   const y = to ? $(to).getBoundingClientRect().top + scrollY : at(i + 1); lenis?.resize(); scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); onScroll();
   if (!to) if (!waiting) $<HTMLElement>(`.stop [data-open=${defs[i].slug}]`).focus({ preventScroll: true });
-  if (!waiting) await fade(0); busy = false; settle();
+  if (!waiting) await fade(0); hush(false); settle();
 }
 const frame = () => new Promise(r => requestAnimationFrame(r));
-const HERO = '#BFE8D4';
 function fade(to: number, ms = to ? 260 : 420) { if (still.matches || document.hidden) { veil.style.opacity = String(to); return Promise.resolve(); } const a = veil.animate([{ opacity: getComputedStyle(veil).opacity }, { opacity: to }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); return Promise.race([a.finished, new Promise(r => setTimeout(r, 700))]).then(() => { veil.style.opacity = String(to); a.cancel(); }); }
 
 /* ---- taps and keys ---- */
-let lastPick: host.Pick | null = null;
+let lastPick: host.Pick | null = null, deaf = 0;
 const taken = (d: Def): host.Pick => { const c = choice(d); return { title: d.title, org: name.trim(), kind: c.cause || name.trim() ? d.causes[c.cause].kind : '', colors: c.pal || name.trim() ? d.palettes[c.pal].name : '' }; };
 const pics = () => $$<HTMLImageElement>('img[data-src]', all).forEach(i => { i.src = new URL(i.dataset.src!, document.baseURI).href; i.removeAttribute('data-src'); });
 hold.addEventListener('click', () => { paused = !paused; hold.setAttribute('aria-pressed', String(paused)); onScroll(); });
@@ -146,6 +153,8 @@ let bare = 0, fitBy: HTMLElement | null = null;
 function act() { if (!def) return; if (stage && !dead) { stage.act(); count(); } else $('[data-count]', wrap).textContent = words(def, choice(def).cause).turn.done(++bare); }
 document.addEventListener('click', async e => {
   const b = (e.target as Element).closest<HTMLElement>('button,a'); if (!b) return; const d = b.dataset;
+  // the second tap of a double tap would land on whatever has just arrived under the finger
+  if (e.detail && performance.now() < deaf) { e.preventDefault(); return; } if (touchy.matches && ('next' in d || 'close' in d || 'to' in d || 'fitclose' in d)) deaf = performance.now() + 340;
   if ('open' in d) { if (b.closest('#all')) all.close(); await open(bySlug(d.open!)!, true, !def); }
   else if ('next' in d) toY(at(1)); else if ('all' in d) menu();
   else if ('close' in d) all.close(); else if ('home' in d) await leave();
@@ -186,17 +195,18 @@ document.addEventListener('input', e => {
 document.addEventListener('focusin', e => { if (!track || track.flow || busy) return; const c = (e.target as Element).closest<HTMLElement>('.stop,.ch'); if (!c) return; const i = +c.dataset.i!; if (Math.abs(place() - i) > 0.3 && (e.target as Element).matches(':focus-visible')) toY(at(i)); });
 addEventListener('popstate', e => { if (busy) return; if (bySlug(host.at().slice(1)) !== (def ?? undefined)) { settle(); return; } if (!def) { const t = host.at().length > 1 && document.getElementById(host.at().slice(1)); toY(t && t !== row ? t.getBoundingClientRect().top + scrollY : (e.state as { y?: number } | null)?.y ?? 0, true); } });
 // while the coin drops, the page holds still
-for (const ev of ['wheel', 'touchmove'] as const) addEventListener(ev, e => { if (busy) e.preventDefault(); }, { passive: false }); addEventListener('keydown', e => { if (busy && /^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault(); if (busy && (e.key === ' ' || e.key === 'Enter')) stage?.shelf.rush(); }); addEventListener('pointerdown', () => { if (busy) stage?.shelf.rush(); });
+addEventListener('keydown', e => { if (busy && /^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault(); if (busy && (e.key === ' ' || e.key === 'Enter')) stage?.shelf.rush(); }); addEventListener('pointerdown', () => { if (busy) stage?.shelf.rush(); });
 
 /* ---- pointer on the picture ---- */
-let down: { x: number; y: number; id: number; moved: boolean } | null = null;
+let down: { x: number; y: number; at: number; moved: boolean } | null = null;
 const ndc = (e: PointerEvent): [number, number] => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / stage!.e.H * 2];
 const overBox = (e: PointerEvent) => { if (p < 0.6 || Math.abs(p - Math.round(p)) > 0.35 || scrollY > at(8) + 4) return false; const f = clear(p); return e.clientX > f.x + f.w * 0.16 && e.clientX < f.x + f.w * 0.9 && e.clientY > f.y + f.h * 0.08 && e.clientY < f.y + f.h * 0.95; };
 const onPic = (e: PointerEvent) => !(e.target as Element).closest('button,a,input,form,dialog,label,summary,.after,.ev,.std,.fit,.hire,.foot,.bar');
 addEventListener('pointermove', e => { if (!stage || dead || waiting) return; const [x, y] = ndc(e); if (e.pointerType === 'mouse' || down) { stage.tx = x; stage.ty = y; stage.shelf.px = still.matches ? 0 : x; stage.shelf.py = still.matches ? 0 : y; if (!def && e.pointerType === 'mouse') row.style.cursor = overBox(e) ? 'pointer' : ''; if (!still.matches && scrollY < track.marks[track.marks.length - 1] + H) stage.e.wake(); }
   if (def && Math.abs(p - 2) < 0.45) { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true; const flat = !down || e.pointerType === 'mouse' || Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y); const strum = def.slug === 'strings' && e.pointerType === 'mouse' && onPic(e); if (((down?.moved && flat) || strum) && stage.touch(x, y, true)) count(); } });
-addEventListener('pointerdown', e => { if (onPic(e)) down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; });
-addEventListener('pointerup', e => { const d = down; down = null; if (!d || d.moved || !stage || dead || !onPic(e)) return; const [x, y] = ndc(e);
+addEventListener('pointerdown', e => { if (onPic(e)) down = { x: e.clientX, y: e.clientY, at: performance.now(), moved: false }; });
+addEventListener('pointerup', e => { const d = down; down = null; if (!d || d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || performance.now() - d.at > 500 ||   // a flick or a long press is not a tap
+     !stage || dead || !onPic(e)) return; const [x, y] = ndc(e);
   if (def) { if (Math.abs(p - 2) < 0.45 && stage.touch(x, y, false)) count(); }
   else if (overBox(e)) void open(defs[Math.round(p) - 1]); });
 addEventListener('pointercancel', () => { down = null; });
@@ -204,8 +214,10 @@ addEventListener('pointercancel', () => { down = null; });
 /* ---- start ---- */
 addEventListener('scroll', onScroll, { passive: true });
 let rz = 0, lastW = innerWidth, lastH = innerHeight, docH = 0; new ResizeObserver(() => { if (doc.offsetHeight === docH && innerWidth === lastW) return; docH = doc.offsetHeight; clearTimeout(rz); rz = window.setTimeout(measure, 120); }).observe(doc); addEventListener('resize', () => {
-  // on a phone the address bar and the keyboard change the height only: the page stays where it is through both
-  const dh = Math.abs(innerHeight - lastH); if (touchy.matches && innerWidth === lastW && (dh < 140 || (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'text'))) return;
+  // on a phone the address bar changes the height a little: the page stays where it is through that
+  const dh = Math.abs(innerHeight - lastH); if (touchy.matches && innerWidth === lastW && dh < 140) return;
+  // where the keyboard makes the page itself shorter, the field being typed in is brought back into sight
+  const field = document.activeElement; if (touchy.matches && field instanceof HTMLInputElement && field.type === 'text' && innerHeight < lastH) setTimeout(() => { if (document.activeElement === field) field.scrollIntoView({ block: 'center' }); }, 180);
   lastW = innerWidth; lastH = innerHeight; held ??= lastSpot; clearTimeout(rz); rz = window.setTimeout(measure, 120);
 });
 still.addEventListener('change', () => { measure(); });
