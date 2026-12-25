@@ -1,4 +1,4 @@
-:root{--bg:#BFE8D4;--ink:#0B2A22;--card:#FFFFFF;--cardInk:#0B2A22;--pop:#C2281A;--popInk:#FFFFFF;--display:"Bowlby One";--text:"Familjen Grotesk Variable";--top:64px;--pad:max(clamp(20px,4.5vw,72px),var(--sl,env(safe-area-inset-left,0px)),var(--sr,env(safe-area-inset-right,0px)));--out:cubic-bezier(.2,.9,.25,1)}
+:root{--bg:#BFE8D4;--ink:#0B2A22;--card:#FFFFFF;--cardInk:#0B2A22;--pop:#C2281A;--popInk:#FFFFFF;--display:"Bowlby One";--text:"Familjen Grotesk Variable";--top:calc(56px + max(8px,var(--st,env(safe-area-inset-top,0px))));--pad:max(clamp(20px,4.5vw,72px),var(--sl,env(safe-area-inset-left,0px)),var(--sr,env(safe-area-inset-right,0px)));--out:cubic-bezier(.2,.9,.25,1)}
 @font-face{font-family:Mark;font-weight:900;font-display:block;src:url(../../fonts/mark.woff2) format('woff2')}
 *{box-sizing:border-box;margin:0}
 html{background:var(--bg);color:var(--ink);font:400 clamp(17px,1.2vw,19px)/1.5 var(--text),system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow-anchor:none;overscroll-behavior-y:none}
@@ -23,7 +23,7 @@ main,footer{position:relative;z-index:1}
 p>.txt:first-child{margin-left:-6px}.txt:hover,a:hover{text-decoration-thickness:4px}
 .go{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;margin-top:1.4rem}
 
-.bar{position:fixed;z-index:30;inset:0 0 auto;min-height:var(--top);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:8px max(12px,var(--sr,env(safe-area-inset-right,0px))) 8px max(12px,var(--sl,env(safe-area-inset-left,0px)));pointer-events:none}
+.bar{position:fixed;z-index:30;inset:0 0 auto;min-height:var(--top);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:max(8px,var(--st,env(safe-area-inset-top,0px))) max(12px,var(--sr,env(safe-area-inset-right,0px))) 8px max(12px,var(--sl,env(safe-area-inset-left,0px)));pointer-events:none}
 .bar>*{pointer-events:auto}
 .bar a,.bar button{display:inline-flex;align-items:center;min-height:44px;padding:6px 15px;border-radius:14px;border:0;background:var(--card);color:var(--cardInk);font-weight:700;font-size:16px;line-height:1.2;text-decoration:none;transition:transform .18s var(--out)}
 
