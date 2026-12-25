@@ -146,7 +146,7 @@ i { font-style: normal; }
 .menu.is-open .menu__nav a:nth-child(5) { transition-delay: 200ms; }
 .menu__nav small { width: var(--s5); font-family: var(--ft); font-size: var(--t0); font-weight: 500; letter-spacing: .14em; color: var(--dust); font-variant-numeric: tabular-nums; }
 .menu__nav a:active { color: var(--dust); }
-.menu__start { color: var(--chalk); }
+.menu__nav a.menu__start { color: var(--chalk); font-size: min(var(--t-display), 11.6vw); white-space: nowrap; }
 .menu__foot { color: var(--dust); }
 @media (max-height: 600px) {
   .menu { padding-top: calc(var(--hdr) + var(--s3)); padding-bottom: var(--s4); }
@@ -315,7 +315,7 @@ main { position: relative; z-index: 10; }
 .b8 .view { align-content: end; padding-bottom: var(--s8); }
 .b8__copy .label { color: var(--chalk); display: flex; align-items: center; }
 .b8__copy .label b { margin-right: var(--s3); }
-.email { font-family: var(--fd); font-weight: 900; font-size: min(calc((100vw - 2 * var(--mar)) / 11.55), 104px, 14svh); line-height: 1; letter-spacing: -.005em; margin: var(--s6) 0 var(--s6) -.02em; user-select: all; -webkit-user-select: all; white-space: nowrap; cursor: text; }
+.email { font-family: var(--fd); font-weight: 900; font-size: min(calc((100vw - 2 * var(--mar)) / 11.55), 104px, 14svh); line-height: 1; letter-spacing: -.005em; margin: var(--s6) 0 var(--s6) -.02em; user-select: all; -webkit-user-select: all; cursor: text; }
 .b8__act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .b8__say { margin-top: var(--s4) !important; max-width: none; }
 @media (min-aspect-ratio: 21/20) { .b8 .view { align-content: start; padding-top: calc(var(--hdr) + var(--s6)); } .email { margin-bottom: var(--s6); } }
@@ -376,11 +376,12 @@ main { position: relative; z-index: 10; }
 .b7__lead { max-width: 30ch; text-wrap: balance; }
 .b7__lead + .display { margin-top: var(--s5); }
 
-/* the picked style, beside the address */
-.style-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3); margin: calc(var(--s4) * -1) 0 var(--s5); }
+/* the picked style, or the picked concept and whose it is, under the address. On a plate of night, because the sky behind it can be bright. */
+#h8:focus { outline: none; }
+.style-line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--s2) var(--s3); width: fit-content; max-width: min(100%, 44rem); margin: calc(var(--s2) * -1) 0 var(--s5); padding: var(--s3) var(--s4); background: color-mix(in srgb, var(--night) 86%, transparent); }
 .style-line[hidden] { display: none; }
 .style-line b { text-wrap: balance; font-family: var(--fd); font-weight: 900; font-size: var(--t3); line-height: 1; text-transform: uppercase; color: var(--stake); }
-.style-line .style-line__for { flex-basis: 100%; max-width: 38ch; margin: 0; font-size: var(--t1); line-height: 1.3; overflow-wrap: anywhere; }
+.style-line .style-line__for { grid-column: 1 / -1; margin: 0; font-size: var(--t1); line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
 .style-line__for:empty { display: none; }
 .b8 .style-line .label { color: var(--chalk); }
 .b8 .style-line .label::before { display: none; }
@@ -470,4 +471,26 @@ main { position: relative; z-index: 10; }
   .b7__go { margin-top: var(--s4); }
   .b7__lead { font-size: var(--t1); }
   .b7 .display { font-size: min(var(--t-display), 6.4svh); }
+}
+
+/* a concept brought over from the nonprofit row adds two lines: the rest of the section makes room for them */
+@media (max-aspect-ratio: 21/20) {
+  .b8__copy:has(.style-line:not([hidden])) .email { margin: var(--s5) 0 var(--s5) -.02em; }
+  .b8__copy:has(.style-line:not([hidden])) .style-line { margin-bottom: var(--s4); padding: var(--s2) var(--s3); }
+  .style-line .style-line__for { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b8:has(.style-line:not([hidden])) .view { padding-bottom: var(--s6); }
+}
+@media (min-aspect-ratio: 21/20) and (max-height: 480px) {
+  .b8__copy:has(.style-line:not([hidden])) .b8__say { display: none; }
+  .style-line { margin: var(--s1) 0 var(--s3); padding: var(--s2) var(--s3); }
+  .style-line .style-line__for { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-aspect-ratio: 21/20) and (max-height: 340px) {
+  .b8 .view { padding-top: var(--hdr); }
+  .b8__copy:has(.style-line:not([hidden])) .email { margin: var(--s2) 0; }
+}
+/* a window this small is a page enlarged about four times: sections may be taller than it, and scroll */
+@media (max-width: 480px) and (max-height: 330px) {
+  .motion .view { height: auto; min-height: 100svh; overflow: visible; }
+  .view { padding-top: calc(var(--hdr) + var(--s3)) !important; }
 }

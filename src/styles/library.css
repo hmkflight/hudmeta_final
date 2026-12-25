@@ -27,6 +27,9 @@
 .lib__list, .lib__item { pointer-events: none !important; }
 .lib__item > * { pointer-events: auto; }
 .is-late .sbar__pick, .is-late .sbar__step { display: none; }
+.sbar__own { display: none !important; text-decoration: underline; text-underline-offset: .2em; }
+.is-late .sbar__own { display: flex !important; }
+.lib:focus { outline: none; }
 .is-passing .lib__ui { opacity: 0; }
 .in-site .lib__ui { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
 .lib__bar { display: flex; align-items: center; gap: var(--s5); height: var(--hdr); }
@@ -84,12 +87,17 @@
 .n-atrium { font-family: "Tenor Sans"; font-size: min(calc(var(--t-display) * .74), 10svh); letter-spacing: .01em; }
 .n-orchard { font-family: "Shrikhand"; font-size: min(calc(var(--t-display) * .8), 11svh); }
 .n-brass { font-family: "Bodoni Moda"; font-style: italic; font-size: min(calc(var(--t-display) * 1), 13svh); letter-spacing: -.02em; }
-.n-nonprofits { font-family: "Bowlby One"; font-size: min(calc(var(--t-display) * .5), 8svh); letter-spacing: -.015em; }
+.n-nonprofits { font-family: "Bowlby One"; font-size: min(calc(var(--t-display) * .5), 3.55vw, 8svh); letter-spacing: -.015em; }
 
 /* the nonprofit row hangs in the seventh frame as a page of its own */
 .row-page { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; background: #BFE8D4; transition: opacity 260ms linear; }
 .row-page.is-up { opacity: 1; }
 .at-site .row-page { pointer-events: auto; }
+/* the frame's lip, as the room's own shader draws it over the other six (library.ts moves --lip) */
+.s-nonprofits::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--lip, 0); background:
+  linear-gradient(rgb(0 0 0 / .38), rgb(0 0 0 / .3) 1.3%, rgb(0 0 0 / .08) 3.7%, transparent 5%),
+  linear-gradient(90deg, rgb(0 0 0 / .38), rgb(0 0 0 / .3) .8%, rgb(0 0 0 / .08) 2.3%, transparent 3.1%),
+  linear-gradient(-90deg, rgb(0 0 0 / .38), rgb(0 0 0 / .3) .8%, rgb(0 0 0 / .08) 2.3%, transparent 3.1%); }
 
 /* the page steps aside while the room is open */
 main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
@@ -100,14 +108,14 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 .site-open.has-ptr a, .site-open.has-ptr button { cursor: pointer; }
 
 /* Wide windows: the frame takes the left two thirds (the room camera puts it there), the words the rest. */
-@media (min-aspect-ratio: 6/5) {
+@media (min-aspect-ratio: 6/5) and (min-width: 520px) {
   .gl .lib__list, .gl .lib__foot { margin-left: 71.5%; }
   .gl .lib__note { flex-wrap: wrap; row-gap: var(--s3); }
   /* its place is kept, so picking a style does not push the words above it around */
   .gl .lib__note[hidden] { display: flex; visibility: hidden; }
   .gl .lib__note b { flex: 1 0 60%; }
 }
-@media (min-aspect-ratio: 6/5) and (max-width: 1240px) {
+@media (min-aspect-ratio: 6/5) and (min-width: 520px) and (max-width: 1240px) {
   .gl .lib__list, .gl .lib__foot { margin-left: 71%; }
   .gl .lib__item .body { font-size: var(--t1); margin-top: var(--s3); }
   .gl .lib__item .body span { font-size: var(--t0); }
@@ -135,7 +143,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .gl .lib__foot { min-height: 44px; }
 }
 /* Tall windows: the frame in the upper part, the words under it. */
-@media (max-aspect-ratio: 6/5) {
+@media (max-aspect-ratio: 6/5), (max-width: 519px) {
   .gl .lib__ui { padding-bottom: var(--s4); }
   .gl .lib__h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .gl .lib__where { margin-right: auto; }
@@ -146,6 +154,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .gl .lib__item .body span, .gl .lib__sw { display: none; }
   .gl .lib__do { align-self: stretch; }
   .gl .lib__do .btn { flex: 1; padding: 0 var(--s3); letter-spacing: .1em; }
+  .gl .lib__item:has(.lib__all) .btn { flex: 1 1 auto; padding: 0 var(--s2); letter-spacing: .06em; }
   .gl .lib__foot { flex-wrap: nowrap; justify-content: space-between; gap: var(--s3); }
   .gl .lib__note .label, .gl .lib__note b { display: none; }
   .gl .lib__note .lib__go { padding: 0 var(--s4); letter-spacing: .06em; }
@@ -550,4 +559,14 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .or-slip { width: 27vw; padding: 12px 16px 14px !important; font-size: 16px; line-height: 1.25; } .or-oval .or-t { font-size: 11vh; } .or-dot span { font-size: 16px; }
   .or-nav { bottom: 10px; } .or-nav a { min-height: 44px; font-size: 16px; } .or-nav .or-word { font-size: 21px; min-height: 46px; } .or-go { bottom: 24vh; padding: 11px 18px 13px; font-size: 16px; } .or-foot { bottom: 10px; }
   .br-word { top: calc(var(--bar) + 2px); font-size: 27px; } .br-h { font-size: 13vh; } .br-0 { top: calc(var(--bar) + 46px); } .br-p { font-size: 16px; line-height: 1.4; } .br-nav a { font-size: 14px; padding-bottom: 6px; }
+}
+
+/* a page enlarged about four times: the words come first, on night, and scroll */
+@media (min-aspect-ratio: 6/5) and (max-width: 519px) {
+  .gl .lib__ui { background: rgb(10 18 22 / .9); overflow-y: auto; pointer-events: auto; grid-template-rows: auto auto auto; }
+  .gl .lib__hit { display: none; }
+  .gl .lib__item.is-focus { height: auto; justify-content: flex-start; padding-top: var(--s2); }
+  .gl .lib__do { flex-direction: column; }
+  .gl .lib__do .btn { flex: none; }
+  .gl .lib__close { padding: 0 var(--s3); letter-spacing: .04em; }
 }

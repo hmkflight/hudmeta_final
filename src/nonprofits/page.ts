@@ -6,25 +6,25 @@ const title = (t: string) => esc(t).replace('Pop-up', '<span class="nb">Pop-up</
 const face = (f: string) => `font-family:'${f}',serif${f.includes('Variable') ? ';font-weight:800' : ''}`;
 const link = (u: string, t: string) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const heads: Record<Verdict, [string, string, string]> = {
-  holds: ['Heads', 'It holds up', 'Tested with real people or real gifts. We build on it.'],
-  mixed: ['On edge', 'It depends', 'Good studies disagree, or it is only a link. We use it, and never promise it.'],
-  not: ['Tails', 'Do not count on it', 'Often repeated, weakly backed. We never sell a site on these.'],
+  holds: ['Heads', 'It holds up', 'Tested with real people or real gifts. I build on it.'],
+  mixed: ['On edge', 'It depends', 'Good studies disagree, the proof is thin, or it is only a link. I use it, and never promise it.'],
+  not: ['Tails', 'Do not count on it', 'Often repeated, weakly backed. I never sell a site on these.'],
 };
 export function home() {
   return `
 <section class="row" id="boxes" aria-label="Eight website concepts">
   <div class="stage">
-    <div class="stop hero" data-i="0"><h1 tabindex="-1">Good causes deserve better websites.</h1><p>Eight 3D website concepts for nonprofits. Open one, add your name, and see how it could look.</p><p class="go"><button class="btn" type="button" data-next>Start with the first box</button><button class="txt" type="button" data-all>See all eight</button></p></div>
-    ${defs.map((d, i) => `<div class="stop" data-i="${i + 1}" style="--wall:${d.shelf.wall};--ink:${d.shelf.ink}"${d.slug === 'flock' ? ' data-dark' : ''}><h2 style="${face(d.font.display)}">${title(d.title)}</h2><p class="line">${d.line}</p><p class="suits">${d.suits}</p><p class="go"><button class="btn" type="button" data-open="${d.slug}">Drop in the coin</button></p></div>`).join('')}
+    <div class="stop hero" data-i="0"><h1 tabindex="-1">Good causes deserve better websites.</h1><p>Eight 3D website concepts for nonprofits. Open one, add your name, and see how it could look. These are concepts, not client sites.</p><p class="go"><button class="btn" type="button" data-next>Start with the first box</button><button class="txt" type="button" data-all>See all eight</button></p></div>
+    ${defs.map((d, i) => `<div class="stop" data-i="${i + 1}" style="--wall:${d.shelf.wall};--ink:${d.shelf.ink}"${d.slug === 'flock' ? ' data-dark' : ''}><h2 style="${face(d.font.display)}">${title(d.title)}</h2><p class="line">${d.line}</p><p class="suits">${d.suits}</p><p class="go"><button class="btn" type="button" data-open="${d.slug}">Open this box<span class="vh">, ${esc(d.title)}</span></button></p></div>`).join('')}
   </div>
 </section>
 <section class="ev" id="evidence" aria-labelledby="ev-h">
-  <div class="wrap"><h2 id="ev-h">We checked what gets people to give.</h2><p class="lead">3D gets people to stop and look. A clear, quick form lets them give. Here are twelve common beliefs about giving online, sorted by what the research says.</p>
-  ${(['holds', 'mixed', 'not'] as Verdict[]).map(v => `<div class="pile ${v}"><div class="pile-h"><span class="coin" aria-hidden="true"></span><h3>${heads[v][1]}</h3><p>${heads[v][2]}</p></div><div class="facts">${findings.filter(f => f.verdict === v).map((f, i) => `<details id="f-${f.id}"${i ? '' : ' open'}><summary>${esc(f.claim)}</summary><div><p>${esc(f.found)}</p><p><b>Our rule:</b> ${esc(f.rule)}</p><p class="src">${link(f.url, f.source)}${f.also ? `<br>${link(f.also.url, f.also.source)}` : ''}</p></div></details>`).join('')}</div></div>`).join('')}
+  <div class="wrap"><h2 id="ev-h">I checked what gets people to give.</h2><p class="lead">The 3D is there to win attention. A clear, quick form is what lets people give. Here are twelve common beliefs about giving online, sorted by what the research says.</p>
+  ${(['holds', 'mixed', 'not'] as Verdict[]).map(v => `<div class="pile ${v}"><div class="pile-h"><span class="coin" aria-hidden="true"></span><h3>${heads[v][1]}</h3><p>${heads[v][2]}</p></div><div class="facts">${findings.filter(f => f.verdict === v).map((f, i) => `<details id="f-${f.id}"${i ? '' : ' open'}><summary>${esc(f.claim)}</summary><div><p>${esc(f.found)}</p><p><b>My rule:</b> ${esc(f.rule)}</p><p class="src">${link(f.url, f.source)}${f.also ? `<br>${link(f.also.url, f.also.source)}` : ''}</p></div></details>`).join('')}</div></div>`).join('')}
   </div>
 </section>
 <section class="std" id="standard" aria-labelledby="st-h">
-  <div class="wrap"><h2 id="st-h">Eleven rules for every nonprofit site we build</h2><p class="lead">These concepts follow every rule a demo can. Checked amounts, consent and tracking start with your real content.</p>
+  <div class="wrap"><h2 id="st-h">Eleven rules for every nonprofit site I build</h2><p class="lead">These concepts follow every rule a demo can. Checked amounts, consent and tracking start with your real content.</p>
   <ol>${standard.map(s => `<li><h3>${esc(s.rule)}</h3><p>${esc(s.how)}</p></li>`).join('')}</ol><p class="src">Phone figures: ${link(phoneSource.url, phoneSource.source)}</p></div>
 </section>
 <section class="fit" id="fit" aria-labelledby="fi-h">
@@ -32,10 +32,10 @@ export function home() {
   <form class="namer"><label for="n0">Your nonprofit’s name</label><input id="n0" name="org" maxlength="60" autocomplete="organization" placeholder="For example, Riverside Food Bank"><button class="btn" type="submit">Show me</button></form></div>
 </section>
 <section class="hire" id="contact" aria-labelledby="hi-h">
-  <div class="wrap"><h2 id="hi-h">Want one of these?</h2><p class="lead">Hudmeta takes one concept and rebuilds it around your work, your words and the donation service you already use.</p>
-  <dl class="terms"><div><dt>$1,500</dt><dd>for the website, every page and every revision</dd></div><div><dt>One week</dt><dd>at most, from your email to live</dd></div><div><dt>$500</dt><dd>every six months, if you want it looked after</dd></div></dl>
-  <p class="go"><button class="btn" type="button" data-start>Go to the email</button><span class="mail">hudsonmyung63@gmail.com</span></p></div>
+  <div class="wrap"><h2 id="hi-h">Want one of these?</h2><p class="lead">Pick one concept. I rebuild it around your work and your words. I’m Hudson Myung, and I design and build it myself in Irvine, California.</p>
+  <dl class="terms"><div><dt>$1,500</dt><dd>for one website: every page and every revision. Help with hosting is included. The domain is not.</dd></div><div><dt>One week</dt><dd>at most, and often a few business days</dd></div><div><dt>$500</dt><dd>every six months for care: repairs, maintenance and any change you ask for</dd></div></dl>
+  <p class="go"><button class="btn" type="button" data-start>Email Hudson</button><span class="mail">hudsonmyung63@gmail.com</span></p></div>
 </section>
-<footer class="foot"><div class="wrap"><p class="big" aria-hidden="true">Hudmeta</p><p>Nonprofit website concepts by Hudmeta, Irvine, California. The nonprofits, amounts and stories inside the boxes are made up. The research is real, and linked.</p><p><button class="txt" type="button" data-all>All eight boxes</button> <a href="#evidence">Research</a> <a href="#standard">Our rules</a> <a href="#contact">Contact</a> <a href="#boxes" data-top>Back to the top</a> <a href="../index.html" data-host>Back to Hudmeta</a></p></div></footer>`;
+<footer class="foot"><div class="wrap"><p class="big" aria-hidden="true">Hudmeta</p><p>Nonprofit website concepts by Hudmeta, Irvine, California. The nonprofits, amounts and stories inside the boxes are made up. The research is real, and linked.</p><p><button class="txt" type="button" data-all>All eight boxes</button> <a href="#evidence">Research</a> <a href="#standard">My rules</a> <a href="#contact">Price</a> <a href="#boxes" data-top>Back to the top</a> <a href="../index.html" data-host>Back to Hudmeta</a></p></div></footer>`;
 }
 export const menu = () => `<ul>${defs.map((d, i) => `<li><button type="button" data-open="${d.slug}" style="--wall:${d.shelf.wall};--ink:${d.shelf.ink}"><img data-src="stills/home-${i + 1}.webp" alt="" width="132" height="132"><b style="${face(d.font.display)}">${title(d.title)}</b><span>${d.suits}</span></button></li>`).join('')}</ul>`;

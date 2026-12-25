@@ -1,4 +1,5 @@
 /** Everything that needs three.js. Loaded after the words are on screen. */
+import type { Mesh, MeshStandardMaterial } from 'three';
 import { Engine, low, reduced, type Rect, type View } from './core/engine';
 import { heroWall, Shelf } from './shelf/shelf';
 import { defs } from './worlds/defs';
@@ -12,7 +13,16 @@ export class Stage {
   private run = 0; private dusk = false; onsky: (light: boolean) => void = () => {};
   /** new reflections after the graphics card came back */
   relight() { this.shelf.scene.environment = this.e.env; if (this.world) this.world.scene.environment = this.e.env; }
-  constructor(canvas: HTMLCanvasElement) { this.e = new Engine(canvas); this.shelf = new Shelf(this.e, defs, () => this.clearShelf()); this.shelf.still = reduced.matches; this.e.view = this.shelf; }
+  private constructor(canvas: HTMLCanvasElement) { this.e = new Engine(canvas); this.shelf = new Shelf(this.e, () => this.clearShelf()); this.shelf.still = reduced.matches; }
+  /** Built in small steps with a frame between them: in Hudmeta's library this page shares its thread with a doorway that is opening. */
+  static async make(canvas: HTMLCanvasElement, clear: () => Rect) {
+    const breath = () => new Promise<void>(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });
+    const s = new Stage(canvas), r = s.e.renderer; s.clearShelf = clear; await breath();
+    for (const d of defs) { s.shelf.add(d).root.traverse(o => { const m = (o as Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) { const t = (k as MeshStandardMaterial).map; if (t) r.initTexture(t); } }); await breath(); }
+    s.e.aim(s.shelf); s.shelf.pose(0, 0, -1);
+    try { await Promise.race([r.compileAsync(s.shelf.scene, s.shelf.camera), new Promise(f => setTimeout(f, 4000))]); } catch { /* drawn on demand instead */ }
+    s.e.view = s.shelf; return s;
+  }
   home() { this.run++; this.world?.dispose(); this.world = null; this.def = null; this.dusk = false; this.onsky(false); this.shelf.cancel(); this.e.view = this.shelf; this.e.wake(); }
   /** build a world; the old picture stays up until it is ready */
   async open(d: Def, c: Choice) {

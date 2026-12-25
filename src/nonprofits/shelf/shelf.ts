@@ -10,25 +10,26 @@ const NEAR = 3.5, HERO = '#BFE8D4';
 export const heroWall = HERO;
 export class Shelf implements View {
   scene = new Scene(); camera = new PerspectiveCamera(); fov = 30;
-  boxes: Box[]; coin = makeCoin(); wall = new Color(HERO);
+  boxes: Box[] = []; coin = makeCoin(); wall = new Color(HERO);
   /** 0 hero, 1..8 at a box */
   p = 0; still = false; px = 0; py = 0; clearRect: () => Rect;
-  private sun; private floor: Mesh; private walls: Color[]; private t = 0; private look = new Vector3(); private eye = new Vector3();
+  private sun; private floor: Mesh; private walls = [new Color(HERO)]; private t = 0; private look = new Vector3(); private eye = new Vector3();
   private fall: { i: number; t: number; done: () => void } | null = null;
-  constructor(private e: Engine, private defs: Def[], clear: () => Rect) {
+  constructor(private e: Engine, clear: () => Rect) {
     this.clearRect = clear; const s = this.scene;
     this.sun = lights(s, e.env, low, 7, '#ffffff', '#d9b8a0', 2.7).sun; this.sun.shadow.camera.far = 60;
-    this.boxes = defs.map((d, i) => { const b = makeBox(d); s.add(b.root); return b; });
-    this.walls = [new Color(HERO), ...defs.map(d => new Color(d.shelf.wall))];
     this.floor = new Mesh(new PlaneGeometry(130, 40), new ShadowMaterial({ opacity: 0.26, color: '#1a0c08' })); this.floor.rotation.x = -Math.PI / 2; this.floor.position.set(35, -0.14, 0); this.floor.receiveShadow = true; s.add(this.floor);
     s.add(this.coin.root);
   }
+  add(d: Def) { const b = makeBox(d); this.scene.add(b.root); this.boxes.push(b); this.walls.push(new Color(d.shelf.wall)); return b; }
   clear() { return this.clearRect(); }
   redrawSigns() { for (const b of this.boxes) (b.body.userData.sign as Mesh).userData.redraw(); this.e.wake(); }
   /** the wall colour at p, for the page to share */
   tint(p = this.p) { const i = clamp(Math.floor(p), 0, 7), f = smooth(span(p - i, 0.3, 0.7)); return this.wall.copy(this.walls[i]).lerp(this.walls[i + 1], f); }
   /** drop the coin into box i, then dive through its window */
-  pay(i: number, done: () => void) { this.fall = { i, t: 0, done }; this.e.wake(); }
+  pay(i: number, done: () => void) { this.fall = { i, t: 0, done }; this.fast = 1; this.e.wake(); }
+  /** a second press while the coin is on its way: no need to watch it to the end */
+  private fast = 1; rush() { this.fast = 4; }
   get busy() { return !!this.fall; }
   /** the hello: the coin jumps and spins, and the boxes hop one after another. 1 = settled. */
   hello = 1; hop(on: boolean) { this.hello = on ? 0 : 1; if (on) this.e.wake(); }
@@ -36,7 +37,7 @@ export class Shelf implements View {
   tick(_now: number, dt: number) {
     if (!this.still) this.t += dt;
     let more = !this.still && this.p < 8.2;
-    if (this.fall) { this.fall.t += dt; more = true; }
+    if (this.fall) { this.fall.t += dt * this.fast; more = true; }
     if (this.hello < 1) { this.hello = Math.min(1, this.hello + dt / 1.5); more = true; }
     this.pose(this.p, this.t, this.fall ? this.fall.t : -1);
     if (this.fall && this.fall.t > 1.75) { const f = this.fall.done; this.fall = null; f(); }
@@ -50,8 +51,8 @@ export class Shelf implements View {
     // the boxes stand close together at first, then make room for the words
     const GAP = tall ? 6.4 : 10, gap = lerp(NEAR, GAP, smooth(clamp(p)));
     const at = (k: number) => k <= 0 ? -2.05 : (k - 1) * GAP + (tall ? 1.9 : 2.08);
-    const x = lerp(at(i), at(i + 1), go), hop = i === 0 && f < 0.12 ? 0 : 0;
-    c.position.set(x, R - 0.14 + hop, 1.45); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
+    const x = lerp(at(i), at(i + 1), go);
+    c.position.set(x, R - 0.14, 1.45); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
     c.rotation.order = 'YXZ'; c.rotation.y = -0.42 * rest + Math.sin(t * 0.9) * 0.12 * rest; const N = tall ? 2 : 3; c.rotation.z = -Math.PI * 2 * (i === 0 ? go : 1 + (i - 1 + go) * N); // whole turns, so it always stops the right way up
     const hi = this.hello, wave = (a: number, b: number) => { const u = span(hi, a, b); return hi >= 1 || u >= 1 ? 0 : Math.sin(u * Math.PI); };
     if (hi < 1 && p < 1) { c.position.y += wave(0, 0.55) * 1.7; c.rotation.y += smooth(span(hi, 0, 0.62)) * Math.PI * 4; }
@@ -79,4 +80,4 @@ export class Shelf implements View {
     const wide = lerp(16, 8, h); const sc = this.sun.shadow.camera; if (sc.right !== wide) { sc.left = -wide; sc.right = wide; sc.top = 8; sc.bottom = -8; sc.updateProjectionMatrix(); }
   }
 }
-const new3 = new Vector3(); void Group;
+const new3 = new Vector3();

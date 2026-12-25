@@ -32,11 +32,12 @@ export class Engine {
     const r = this.renderer;
     r.outputColorSpace = SRGBColorSpace; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = true;
+    // sized first: changing the size once work is queued makes the page wait for the graphics card to finish it
+    this.size();
     this.env = this.light();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; cancelAnimationFrame(this.raf); this.raf = 0; this.onlost(); });
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.env = this.light(); this.onback(); this.wake(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = 0; } else { this.last = 0; this.wake(); } });
-    this.size();
   }
   /** soft room light for reflections; made again if the graphics card is lost and comes back */
   private light() { const pm = new PMREMGenerator(this.renderer), room = new RoomEnvironment(), t = pm.fromScene(room, 0.04).texture; room.dispose(); pm.dispose(); return t; }
@@ -44,9 +45,8 @@ export class Engine {
   blank(c: string) { this.view = null; if (this.lost) return; this.renderer.setClearColor(new Color(c), 1); this.renderer.clear(); }
   size() {
     const b = this.canvas.getBoundingClientRect();
-    this.W = Math.max(1, Math.round(b.width)); this.H = Math.max(1, Math.round(b.height));
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.cap) * this.scale);
-    this.renderer.setSize(this.W, this.H, false);
+    const w = Math.max(1, Math.round(b.width)), h = Math.max(1, Math.round(b.height)), k = Math.min(devicePixelRatio || 1, this.cap) * this.scale, r = this.renderer;
+    if (w !== this.W || h !== this.H || k !== r.getPixelRatio()) { this.W = w; this.H = h; r.setPixelRatio(k); r.setSize(w, h, false); }
     this.wake();
   }
   wake() { this.want = true; if (!this.raf && !this.manual && !document.hidden && !this.lost && this.view) { this.last = 0; this.raf = requestAnimationFrame(this.loop); } }

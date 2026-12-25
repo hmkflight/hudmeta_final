@@ -172,6 +172,7 @@ const buildScroll = () => {
   ScrollTrigger.refresh();
   beats.forEach((b) => { if (b.st) { b.start = b.st.start; b.end = b.st.end; } });
   lenis?.resize();
+  b8tall = !!b8copy && b8copy.offsetHeight > window.innerHeight - 64;
   measured = true;
 };
 
@@ -262,14 +263,15 @@ const footer = document.querySelector<HTMLElement>('.ftr');
 const b8copy = document.querySelector<HTMLElement>('.b8__copy');
 let onPaper = false;
 let showTag = false;
-let b8fade = 1;
+let b8fade = 1, b8tall = false;
 // set while a resize is being absorbed: the route position is held until the pins have been rebuilt
 let holdT: number | null = null;
 gsap.ticker.add((time) => {
   const raw = Math.max(0.001, time - lastTime);
   const dt = Math.min(0.1, raw);
   lastTime = time;
-  if (hidden) return;
+  // nothing of this page shows while the nonprofit row fills the window
+  if (hidden || library.covers()) return;
   lenis?.raf(time * 1000);
   const y = window.scrollY;
   T = still ? stillT() : holdT ?? yToT(y);
@@ -282,7 +284,8 @@ gsap.ticker.add((time) => {
   if (tag !== showTag) { showTag = tag; root.classList.toggle('show-tag', tag); }
   // the closing copy clears before it would pass under the header on the way to the footer
   if (b8copy && measured && !still) {
-    const f = 1 - Math.min(1, Math.max(0, (y - beats[8].end) / (0.07 * window.innerHeight)));
+    // in a window too short to hold it (a page enlarged four times) the copy scrolls away like any other text
+    const f = b8tall ? 1 : 1 - Math.min(1, Math.max(0, (y - beats[8].end) / (0.07 * window.innerHeight)));
     if (f !== b8fade) { b8fade = f; b8copy.style.opacity = f === 1 ? '' : f.toFixed(3); b8copy.style.pointerEvents = f < 0.2 ? 'none' : ''; }
   }
   tickPointer(dt);
@@ -365,6 +368,16 @@ window.addEventListener('resize', () => {
 
 const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1800))]);
 
+/** sent straight to a section, and not moved since: be where its words are */
+let touched = false;
+for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(ev, () => { touched = true; }, { once: true, passive: true });
+const landing = (first = false) => {
+  const i = beats.findIndex((b) => b.el.id === location.hash.slice(1));
+  if (i <= 0 || still || touched || library.isOpen()) return;
+  // anywhere but the section's edge or its resting place, the browser has put a returning visitor back where they were reading
+  if (first || [beats[i].start, restY(i)].some((y) => Math.abs(y - window.scrollY) < 6)) goTo(i, true);
+};
+
 (async () => {
   // If the page has already been painted (a slow device, a late script), the words are on screen in their final state:
   // hiding them again to animate them in would be a flash, so the entrance is skipped.
@@ -374,9 +387,9 @@ const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTim
     // pins first, so the page has its full length before anyone can scroll it; lines are split again once the fonts are in
     buildScroll();
     snap = true;
-    const id = location.hash.slice(1);
-    const i = beats.findIndex((b) => b.el.id === id);
-    if (i > 0) goTo(i, true);
+    landing(true);
+    // the browser scrolls to the section's edge by itself once everything has loaded; the words rest further in
+    if (document.readyState !== 'complete') window.addEventListener('load', () => requestAnimationFrame(() => landing()), { once: true });
   }
   library.fromHash(location.hash, true);
   // let the first paint of type happen before any shader work
@@ -384,6 +397,7 @@ const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTim
   const hadFonts = document.fonts.status === 'loaded';
   await fontsReady;
   if (!still && !hadFonts) rebuildKeeping(yToT(window.scrollY), true);
+  landing();
 })();
 
 /* ------------------------------------------------------------ test hooks for repeatable captures */

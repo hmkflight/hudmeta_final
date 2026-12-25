@@ -1,7 +1,8 @@
 # Subset the library's faces to the characters its sites use, as woff2 in src/fonts/.
-#   python3 scripts/fonts.py
+#   python3 scripts/fonts.py            all of them
+#   python3 scripts/fonts.py mark       only the ones named
 # Display faces keep only the letters that are set in them; text faces keep the letters of all the copy at the weights in use.
-import glob, os, re, subprocess
+import os, re, sys
 from fontTools.ttLib import TTFont
 from fontTools.subset import Subsetter, Options
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -38,10 +39,12 @@ JOBS = [
     ('brass-d', VAR % ('bodoni-moda', 'bodoni-moda-latin-opsz-normal.woff2'), {'opsz': 'max', 'wght': 400}, 'brass', 'Brass'),
     ('brass-i', VAR % ('bodoni-moda', 'bodoni-moda-latin-opsz-italic.woff2'), {'opsz': 'max', 'wght': 400}, 'brass', 'Brass'),
     ('nonprofits-d', STA % ('bowlby-one', 'bowlby-one-latin-400-normal.woff2'), None, 'nonprofits', 'Nonprofits'),
+    ('mark', VAR % ('big-shoulders-display', 'big-shoulders-display-latin-wght-normal.woff2'), {'wght': 900}, 'mark', 'HUDMETALIBRY'),
     ('brass-t', VAR % ('albert-sans', 'albert-sans-latin-wght-normal.woff2'), {'wght': 420}, 'brass', None),
 ]
 total = 0
 for out, src, limits, key, display in JOBS:
+    if sys.argv[1:] and out not in sys.argv[1:]: continue
     f = TTFont(os.path.join(NM, src))
     text = copy(key) + BASE
     if display: text += display

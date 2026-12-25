@@ -51,16 +51,24 @@ export function initLibrary(d: LibraryDeps): Library {
     at: (box) => { rowBox = box; pushHash('#nonprofits' + (box ? '/' + box : '')); },
     leave: () => { if (mode === 'site' && index === ROW) stepOut(); },
     start: (p) => { if (mode !== 'site' || index !== ROW) return; carry(p); close(false, true); },
+    title: (t) => { rowTitle = t; retitle(); },
   });
   const DEFS = [...SITES, row.site];
   let rowBox = '', cameFrom: 'page' | 'library' = 'library', closing = false, walk = 0;
+  /** the visitor is being taken to the row: the doorway is opening or its page is still loading, and nothing in the room takes a click */
+  let held = false;
+  let resting = false, wantAll = false, opener: HTMLElement | null = null;
+  // motion can be turned off while the page is open, so this is asked each time and not once
+  const less = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = () => d.still || less.matches;
+  const TITLE = document.title; let rowTitle = '';
   const root = document.documentElement;
   const el = document.querySelector<HTMLElement>('.lib')!;
   const q = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s)!;
   const items = Array.from(el.querySelectorAll<HTMLElement>('.lib__item'));
   const heading = q('.lib__h'), pos = q('.lib__pos b'), said = q('.lib__said'), closeBtn = q('.lib__close'), note = q('.lib__note'), ui = q('.lib__ui');
   const steps = Array.from(el.querySelectorAll<HTMLButtonElement>('.lib__step'));
-  const bar = q('.sbar'), barName = q('.sbar__name'), barPick = q<HTMLButtonElement>('.sbar__pick'), barSteps = Array.from(el.querySelectorAll<HTMLButtonElement>('.sbar__step'));
+  const bar = q('.sbar'), barTo = q('.sbar__to'), barName = q('.sbar__name'), barPick = q<HTMLButtonElement>('.sbar__pick'), barSteps = Array.from(el.querySelectorAll<HTMLButtonElement>('.sbar__step'));
   const hit = q<HTMLButtonElement>('.lib__hit');
   const styleLine = document.querySelector<HTMLElement>('#style-line');
   const outside = Array.from(document.querySelectorAll<HTMLElement>('.hdr, main, .ftr, .skip'));
@@ -105,15 +113,29 @@ export function initLibrary(d: LibraryDeps): Library {
   let concept: RowPick | null = null;
   const door = { v: 0 }, push = { v: 0 }, arr = { v: 1 }, hop = { v: 0 }, veil = { v: 1 };
   let next = -1;                       // the site a hop is opening
-  let tl: gsap.core.Animation | null = null;
+  let tl: gsap.core.Animation | null = null, doorT: gsap.core.Animation | null = null;
   let warmTimer = 0;
   const forced: { t?: number; ptr?: number[] } = {};
   const ptr = [0, 0], ptrGoal = [0, 0];
   window.addEventListener('pointermove', (e) => { ptrGoal[0] = (e.clientX / innerWidth) * 2 - 1; ptrGoal[1] = 1 - (e.clientY / innerHeight) * 2; }, { passive: true });
 
   const isOpen = () => mode !== 'closed';
-  const pushHash = (h: string) => { try { if (location.hash !== h) history.pushState(null, '', h || location.pathname + location.search); } catch { /* same */ } };
-  const setHash = (h: string) => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch { /* a sandboxed frame may refuse */ } };
+  /* The address. Going into the row adds an entry, so Back leads out of it; leaving by a button goes back over the entries that were
+     added, so Back never leads into it again. How many there are is written in each entry itself. While the page follows the
+     address (quiet) nothing is written at all. */
+  let quiet = false, late = false, undo: { to: string; at: number } | null = null;
+  const url = (h: string) => h || location.pathname + location.search;
+  const depth = () => { const n = (history.state as { hm?: unknown } | null)?.hm; return typeof n === 'number' ? n : 0; };
+  const pushHash = (h: string, fresh = false) => { if (quiet) return; try { if (location.hash !== h) history.pushState({ hm: fresh ? 0 : depth() + 1 }, '', url(h)); } catch { /* a sandboxed frame may refuse */ } };
+  const setHash = (h: string) => { if (quiet) return; try { history.replaceState(history.state, '', url(h)); } catch { /* same */ } };
+  const goHome = (to: string) => {
+    if (quiet) return;
+    const n = depth();
+    if (n > 0) { undo = { to, at: performance.now() }; history.go(-n); } else if (location.hash !== to) setHash(to);
+  };
+  const hush = <T>(f: () => T): T => { const was = quiet; quiet = true; try { return f(); } finally { quiet = was; } };
+  /** a move has ended: if the address changed on the way, catch up with it */
+  const settled = () => { if (late) { late = false; window.setTimeout(follow); } };
   const warm = (i: number, wait: number) => {
     window.clearTimeout(warmTimer);
     const go = () => { const w = d.world(); if (w && isOpen()) void w.stage.warm(i); };
@@ -131,9 +153,9 @@ export function initLibrary(d: LibraryDeps): Library {
 
   /** which layer takes focus and clicks, and what assistive technology can reach */
   const arrange = () => {
-    const inSite = mode === 'site';
-    ui.inert = mode !== 'room';
-    hit.hidden = mode !== 'room';
+    const inSite = mode === 'site', idle = mode === 'room' && !held && !closing;
+    ui.inert = !idle;
+    hit.hidden = !idle;
     const shown = inSite || mode === 'hop' || (mode === 'in' && push.v >= 1);
     bar.hidden = !shown || index === ROW;
     el.classList.toggle('in-site', mode !== 'room' && mode !== 'closed');
@@ -145,6 +167,14 @@ export function initLibrary(d: LibraryDeps): Library {
     barSteps[0].setAttribute('aria-disabled', String(index === 0));
     barSteps[1].setAttribute('aria-disabled', String(index >= ROW - 1));
     applyPick();
+    retitle();
+  };
+  /** the window's title and the dialog's name say where the visitor is */
+  const retitle = () => {
+    const there = index === ROW && !closing && (mode === 'site' || mode === 'in' || held);
+    document.title = there ? rowTitle || 'Nonprofit website concepts by Hudmeta' : TITLE;
+    if (there) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Nonprofit website concepts'); }
+    else { el.removeAttribute('aria-label'); el.setAttribute('aria-labelledby', heading.id); }
   };
 
   const focus = (i: number, jump = false) => {
@@ -163,8 +193,8 @@ export function initLibrary(d: LibraryDeps): Library {
     d.world()?.room.focus(index, jump);
     if (isOpen()) warm(index, jump || d.capture ? 0 : 220);
     window.clearTimeout(rowTimer);
-    // standing in front of the seventh frame is reason enough to fetch what hangs in it
-    if (index === ROW && isOpen() && !flat()) rowTimer = window.setTimeout(() => { if (index === ROW && mode === 'room') row.load(); }, 900);
+    // the row's own page is fetched for a visitor who stops one frame before it, or in front of it, so its words are up like the others'
+    if (index >= ROW - 1 && isOpen() && d.world()) rowTimer = window.setTimeout(() => { if (index >= ROW - 1 && mode === 'room' && !closing) row.load(); }, index === ROW ? 260 : 800);
   };
   let rowTimer = 0;
 
@@ -190,24 +220,28 @@ export function initLibrary(d: LibraryDeps): Library {
       styleLine.querySelector('.label')!.textContent = np && !np.title ? 'For' : np ? 'Concept' : 'Style';
       styleLine.querySelector('b')!.textContent = np ? np.title || np.org : name;
       styleLine.querySelector('.style-line__for')!.textContent = np && np.title && np.org ? `For ${np.org}` : '';
-      const say = document.querySelector('.b8__say');
-      if (say) say.textContent = `Say what your ${np ? 'nonprofit' : 'business'} does and what you need.`;
     }
     // the email is still the only action: the pick rides along in its subject and first line
-    const subject = np ? `A website for ${np.org || 'our nonprofit'}${np.title ? ` (${np.title})` : ''}` : name ? `A website for my business (${name} style)` : 'A website for my business';
-    const body = np ? `${np.title ? `Concept: ${np.title}\n` : ''}Nonprofit: ${np.org}\n${np.kind ? `Kind of work: ${np.kind}\nColors: ${np.colors}\n` : ''}\nWhat we need people to do:\n` : name ? `Style: ${name}\n\nMy business:\nWhat I need:\n` : '';
-    const href = `mailto:${ADDRESS}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
+    const subject = np ? `A website for ${np.org || 'our nonprofit'}${np.title ? ` (${np.title})` : ''}` : name ? `A new website (${name} style)` : 'A new website';
+    const first = np && np.title && np.org ? `We are ${np.org}. We would like a website based on ${np.title}.`
+      : np && np.title ? `We would like a website based on ${np.title}.`
+        : np ? `We are ${np.org}, and we need a website. We have not picked a concept yet.`
+          : name ? `I would like a website in the ${name} style.` : 'I would like a website.';
+    const body = `Hi Hudson,\n\n${first}\n${np?.kind ? `Kind of cause: ${np.kind}\n` : ''}${np?.colors ? `Colors: ${np.colors}\n` : ''}\nWhat we do:\nWhat people should be able to do on the site:\nOur current website, if there is one:\n${np ? 'Our donation service, if there is one:\n' : ''}\nThank you,\n`;
+    const href = `mailto:${ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     document.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]').forEach((a) => a.setAttribute('href', href));
   };
-  const pick = (i: number) => { picked = picked === i ? -1 : i; concept = null; applyPick(); };
-  /** what a visitor chose in the nonprofit row rides along in the email, in place of a style */
-  const carry = (p: RowPick | null) => { if (p) { concept = p; picked = -1; } applyPick(); };
+  const keep = (p: RowPick | null) => { concept = p; try { p ? sessionStorage.setItem('hudmeta-pick', JSON.stringify(p)) : sessionStorage.removeItem('hudmeta-pick'); } catch { /* no storage here */ } };
+  const pick = (i: number) => { picked = picked === i ? -1 : i; keep(null); applyPick(); };
+  /** what a visitor chose in the nonprofit row rides along in the email, in place of a style; it is kept until something else is chosen */
+  const carry = (p: RowPick | null) => { if (p) { keep(p); picked = -1; } applyPick(); };
 
   /* ---------------------------------------------------------------- page <-> room */
 
-  const loadStills = () => {
+  const loadStills = (only?: number) => {
     const portrait = innerWidth / innerHeight < 1.2;
-    sites.forEach((s) => {
+    sites.forEach((s, n) => {
+      if (only !== undefined && n !== only) return;
       const url = s.def.key === 'nonprofits' ? rowStill(innerWidth / innerHeight) : stillUrl(s.def.key, portrait);
       if (!url || s.el.dataset.still) return;
       s.el.dataset.still = '1';
@@ -227,30 +261,34 @@ export function initLibrary(d: LibraryDeps): Library {
     d.closeMenu();
     d.stopScroll();
     // nothing of the room may show before the doorway does
-    if (!instant && !d.still && d.world()) { door.v = 0; setDoor(0); }
+    if (!instant && !calm() && d.world()) { door.v = 0; setDoor(0); }
     el.hidden = false;
     root.classList.add('lib-open');
     outside.forEach((o) => o.setAttribute('inert', ''));
     push.v = 0; hop.v = 0; arr.v = 1;
-    loadStills();
+    // on the way straight to the row, only its own picture is needed
+    loadStills(cameFrom === 'page' && i === ROW ? ROW : undefined);
     arrange();
     focus(i, true);
     if (!/^#(library|nonprofits)/.test(location.hash)) prevHash = location.hash;
     if (cameFrom === 'library' || instant) setHash('#library'); else pushHash('#nonprofits');
-    tl?.kill();
-    if (instant || d.still || !d.world()) setDoor(1);
-    else tl = gsap.to(door, { v: 1, duration: cameFrom === 'page' ? 1.55 : 1.9, ease: 'power2.inOut', onUpdate: () => setDoor(door.v) });
+    tl?.kill(); doorT?.kill();
+    if (instant || calm() || !d.world()) setDoor(1);
+    else doorT = gsap.to(door, { v: 1, duration: cameFrom === 'page' ? 1.55 : 1.9, ease: 'power2.inOut', onUpdate: () => setDoor(door.v) });
     // the heading is the dialog's name; where it has no box (narrow screens) the way out takes focus instead
-    if (heading.getClientRects().length) heading.focus({ preventScroll: true }); else closeBtn.focus({ preventScroll: true });
+    if (held) { el.focus({ preventScroll: true }); said.textContent = 'Opening the nonprofit concepts'; }
+    else if (heading.getClientRects().length) heading.focus({ preventScroll: true }); else closeBtn.focus({ preventScroll: true });
   };
 
   const close = (instant = false, toStart = false) => {
     if (!isOpen() || closing) return;
     closing = true; walk++;
     canvas(true);
+    // from further down the row, or inside a box, its page clears to the colour of the picture that waits in the frame
+    if (index === ROW && mode === 'site') row.veil();
     const done = () => {
       el.classList.remove('is-passing', 'is-late');
-      closing = false; cameFrom = 'library'; rowBox = '';
+      closing = held = resting = wantAll = false; cameFrom = 'library'; rowBox = rowTitle = '';
       row.end();
       mode = 'closed';
       push.v = 0; hop.v = 0; next = -1;
@@ -262,43 +300,59 @@ export function initLibrary(d: LibraryDeps): Library {
       root.classList.remove('lib-open', 'site-open');
       outside.forEach((o) => o.removeAttribute('inert'));
       d.startScroll();
-      const lib = document.querySelector<HTMLElement>(index === ROW ? '.nav__np' : '.nav__lib');
-      const back = toStart ? document.querySelector<HTMLElement>('#h8') : (lib && lib.offsetParent ? lib : document.querySelector<HTMLElement>('.menu-btn'));
+      const tabs = [opener, document.querySelector<HTMLElement>(index === ROW ? '.nav__np' : '.nav__lib'), document.querySelector<HTMLElement>('.menu-btn')];
+      const back = toStart ? document.querySelector<HTMLElement>('#h8') : tabs.find((t) => t && t.getClientRects().length && getComputedStyle(t).visibility !== 'hidden');
+      opener = null;
       if (toStart) back?.setAttribute('tabindex', '-1');
       back?.focus({ preventScroll: true });
+      settled();
     };
     // leaving for the email: the page is moved to its last beat behind the room, so the doorway closes onto it
     if (toStart) d.goToStart();
-    if (location.hash !== prevHash || toStart) setHash(toStart ? '#start' : prevHash);
-    tl?.kill();
-    if (instant || d.still || !d.world()) { setDoor(0); done(); return; }
-    ui.inert = true;
-    tl = gsap.to(door, { v: 0, duration: 1.3, ease: 'power2.inOut', onUpdate: () => setDoor(door.v), onComplete: done });
+    if (!toStart) goHome(prevHash); else if (index === ROW && location.hash.startsWith('#nonprofits')) pushHash('#start', true); else setHash('#start');
+    tl?.kill(); doorT?.kill();
+    arrange();
+    if (instant || calm() || !d.world()) { setDoor(0); done(); return; }
+    doorT = gsap.to(door, { v: 0, duration: Math.max(0.5, 1.3 * door.v), ease: 'power2.inOut', onUpdate: () => setDoor(door.v), onComplete: done });
   };
 
   /** the page's own canvas rests while the row covers it */
   const canvas = (on: boolean) => { const c = document.querySelector<HTMLElement>('#world'); if (c) c.style.visibility = on ? '' : 'hidden'; };
   const covers = () => mode === 'site' && index === ROW && !closing && push.v >= 1 && row.ready();
 
-  /** straight to the nonprofit row from the page: through the doorway, a moment in front of its frame, and in */
+  /** straight to the nonprofit row from the page: through the doorway and on into its frame, in one movement */
   const toRow = () => {
     if (isOpen()) { if (mode === 'room') enter(ROW); return; }
-    cameFrom = 'page';
-    // the room is only passed through: its words stay away unless the picture is slow to come
+    cameFrom = 'page'; rowBox = '';
+    if (flat() || calm()) { open(ROW); enter(ROW); return; }
+    // the room is only passed through: its words and buttons stay away
+    held = true;
     el.classList.add('is-passing');
     open(ROW);
-    row.load();
-    if (flat()) { enter(ROW); return; }
+    row.to('');
     const my = ++walk;
-    void Promise.resolve(tl).then(() => { if (walk === my && mode === 'room') enter(ROW); });
+    tl = gsap.delayedCall(1.2, () => walkIn(my, 900));
   };
+  /** wait a moment for the row's page, then walk into the frame. If it is slow, its picture is what the visitor walks into. */
+  const walkIn = (my: number, wait: number) => {
+    void row.whenReady(wait).then(() => {
+      if (walk !== my || mode !== 'room' || index !== ROW || closing) return;
+      held = false; mode = 'in';
+      row.label(cameFrom === 'page' ? 'Hudmeta' : 'Library');
+      arrange();
+      tl = gsap.timeline({ onComplete: arrived }).fromTo(push, { v: 0 }, { v: 1, duration: 1.3, ease: 'sine.inOut' });
+    });
+  };
+  /** the visitor changed their mind while the row was still loading */
+  const letGo = () => { walk++; tl?.kill(); held = wantAll = false; rowBox = ''; el.classList.remove('is-passing'); arrange(); items[ROW].querySelector<HTMLElement>('.lib__enter')?.focus({ preventScroll: true }); said.textContent = `Library, Nonprofits, ${N} of ${N}`; };
   /** out of the row the way the visitor came: back to the page, or back to the room */
   const stepOut = (instant = false) => { if (cameFrom === 'page') close(instant); else leave(instant); };
 
   /* ---------------------------------------------------------------- room <-> site */
 
   const arrived = () => {
-    mode = 'site';
+    mode = 'site'; held = false;
+    doorT?.kill(); setDoor(1);
     el.classList.remove('is-passing');
     push.v = 1; arr.v = 1; hop.v = 0;
     arrange();
@@ -308,39 +362,41 @@ export function initLibrary(d: LibraryDeps): Library {
     if (index === ROW) {
       d.world()?.stage.park();
       said.textContent = 'Nonprofits, eight website concepts';
-      const here = () => mode === 'site' && index === ROW && !closing;
-      // slow, or not coming at all: its picture stays up, with a bar to leave by
-      const late = window.setTimeout(() => { if (here() && !row.ready()) { el.classList.add('is-late'); bar.hidden = false; } }, 2500);
+      const my = walk, all = wantAll; wantAll = false;
+      const here = () => mode === 'site' && index === ROW && !closing && walk === my;
+      // slow, or not coming at all: its picture stays up, with a bar to leave by and a plain link to the page itself
+      barTo.textContent = cameFrom === 'page' ? 'page' : 'library';
+      q('.sbar__back').setAttribute('aria-label', `Back to the ${barTo.textContent}`);
+      const slow = window.setTimeout(() => { if (here() && !row.ready()) { el.classList.add('is-late'); bar.hidden = false; barName.textContent = 'Loading the concepts'; } }, 600);
       void row.whenReady(120000).then(() => {
-        window.clearTimeout(late);
+        window.clearTimeout(slow);
         if (!here() || !row.ready()) return;
         el.classList.remove('is-late'); bar.hidden = true;
         canvas(flat());
-        row.arrive(cameFrom === 'page' ? 'Hudmeta' : 'Library');
+        row.arrive(cameFrom === 'page' ? 'Hudmeta' : 'Library', all);
       });
+      settled();
       return;
     }
     if (!flat()) window.setTimeout(() => { if (mode === 'site') warm(Math.min(N - 1, index + 1), 0); }, 2200);
+    settled();
   };
 
   const enter = (i: number, instant = false) => {
-    if (mode !== 'room') return;
+    if (mode !== 'room' || closing || (held && !instant)) return;
     if (i !== index) focus(i, true);
-    if (index === ROW) { row.load(rowBox); pushHash('#nonprofits' + (rowBox ? '/' + rowBox : '')); } else setHash('#library/' + DEFS[index].key);
+    if (index === ROW) { row.to(rowBox); pushHash('#nonprofits' + (rowBox ? '/' + rowBox : '')); } else setHash('#library/' + DEFS[index].key);
     sites[index].scroll.scrollTop = 0; sites[index].y = 0;
     tl?.kill();
-    setDoor(1);
-    if (instant || d.still || !d.world()) { arrived(); return; }
+    if (instant || calm() || !d.world()) { walk++; arrived(); return; }
+    // a click while the doorway is still opening: it finishes quickly under the first steps
+    if (door.v < 1) { doorT?.kill(); doorT = gsap.to(door, { v: 1, duration: 0.45, ease: 'power1.out', onUpdate: () => setDoor(door.v) }); }
     if (index === ROW) {
-      // the still picture hangs in the frame until the page behind it has drawn its own
-      const my = ++walk;
-      ui.inert = true;
-      window.setTimeout(() => { if (walk === my && mode === 'room') el.classList.remove('is-passing'); }, 1600);
-      void row.whenReady(3200).then(() => {
-        if (walk !== my || mode !== 'room' || index !== ROW) return;
-        mode = 'in'; arrange();
-        tl = gsap.timeline({ onComplete: arrived }).fromTo(push, { v: 0 }, { v: 1, duration: 1.45, ease: 'power2.inOut' }, 0.1);
-      });
+      held = true;
+      arrange();
+      el.focus({ preventScroll: true });
+      said.textContent = 'Opening the nonprofit concepts';
+      walkIn(++walk, 1200);
       return;
     }
     mode = 'in';
@@ -353,28 +409,42 @@ export function initLibrary(d: LibraryDeps): Library {
       .call(() => { bar.hidden = false; el.classList.add('at-site'); }, undefined, 1.75);
   };
 
-  const leave = (instant = false, quiet = false) => {
-    if (mode !== 'site' || closing) return;
-    if (index === ROW) { leaveRow(instant, quiet); return; }
-    // on the way from one address to another the address is only written once
-    if (!quiet) setHash('#library');
+  /** standing in front of the frame again */
+  const backInRoom = () => {
     const s = sites[index];
-    const done = () => {
-      mode = 'room'; push.v = 0; arr.v = 1; veil.v = 1;
-      s.scroll.scrollTop = 0; s.scroll.style.scrollSnapType = '';
-      arrange();
-      items[index].querySelector<HTMLElement>('.lib__enter')?.focus({ preventScroll: true });
-      said.textContent = `Library, ${s.def.name}, ${index + 1} of ${N}`;
-    };
+    mode = 'room'; push.v = 0; arr.v = 1; veil.v = 1; resting = false;
+    s.scroll.scrollTop = 0; s.scroll.style.scrollSnapType = '';
+    loadStills();
+    arrange();
+    items[index].querySelector<HTMLElement>('.lib__enter')?.focus({ preventScroll: true });
+    said.textContent = `Library, ${s.def.name}, ${index + 1} of ${N}`;
+    settled();
+  };
+  /** Escape or Back on the way in: turn round where you are */
+  const turnBack = () => {
+    if (mode !== 'in' || closing) return;
+    if (index === ROW && cameFrom === 'page') { close(); return; }
+    goHome('#library');
+    walk++; tl?.kill(); rowBox = ''; wantAll = false;
+    const t = Math.max(0.4, 1.45 * push.v);
+    mode = 'out'; arrange();
+    tl = gsap.timeline({ onComplete: backInRoom }).to(push, { v: 0, duration: t, ease: 'power2.out' }, 0).to(arr, { v: arr.v < 0 ? -1 : 1, duration: t, ease: 'none' }, 0);
+  };
+
+  const leave = (instant = false) => {
+    if (mode !== 'site' || closing) return;
+    if (index === ROW) { leaveRow(instant); return; }
+    setHash('#library');
+    const s = sites[index];
     tl?.kill();
-    if (instant || d.still || !d.world()) { done(); return; }
+    if (instant || calm() || !d.world()) { backInRoom(); return; }
     mode = 'out';
     arrange();
     // the frame has to show the top of the site again. From further down, the words clear first, the page returns to its top unseen, and the words come back in the frame
     s.scroll.style.scrollSnapType = 'none';
     const far = s.scroll.scrollTop > 8;
     veil.v = 1;
-    tl = gsap.timeline({ onComplete: done })
+    tl = gsap.timeline({ onComplete: backInRoom })
       .fromTo(push, { v: 1 }, { v: 0, duration: 1.45, ease: 'power2.inOut' }, 0.1);
     if (far) (tl as gsap.core.Timeline)
       .to(veil, { v: 0, duration: 0.26, ease: 'power1.out' }, 0)
@@ -382,19 +452,19 @@ export function initLibrary(d: LibraryDeps): Library {
       .to(veil, { v: 1, duration: 0.4, ease: 'power1.in' }, 0.62);
   };
 
-  const leaveRow = (instant: boolean, quiet: boolean) => {
-    if (!quiet) setHash('#library');
-    rowBox = '';
-    cameFrom = 'library';
-    const done = () => { mode = 'room'; push.v = 0; arr.v = 1; arrange(); items[ROW].querySelector<HTMLElement>('.lib__enter')?.focus({ preventScroll: true }); said.textContent = `Library, Nonprofits, ${N} of ${N}`; };
+  const leaveRow = (instant: boolean) => {
+    if (resting && !instant) return;
+    goHome('#library');
+    rowBox = ''; cameFrom = 'library';
+    const my = ++walk;
     tl?.kill();
     canvas(true);
-    if (instant || flat()) { void row.rest(0); done(); return; }
-    const my = ++walk;
+    if (instant || flat() || calm()) { void row.rest(0); backInRoom(); return; }
+    resting = true;
     void row.rest(1500).then(() => {
       if (walk !== my || mode !== 'site') return;
       mode = 'out'; arrange();
-      tl = gsap.timeline({ onComplete: done }).fromTo(push, { v: 1 }, { v: 0, duration: 1.45, ease: 'power2.inOut' }, 0.05);
+      tl = gsap.timeline({ onComplete: backInRoom }).fromTo(push, { v: 1 }, { v: 0, duration: 1.45, ease: 'power2.inOut' }, 0.05);
     });
   };
 
@@ -412,7 +482,7 @@ export function initLibrary(d: LibraryDeps): Library {
     };
     sites[to].scroll.scrollTop = 0; sites[to].y = 0;
     tl?.kill();
-    if (instant || d.still || !d.world()) { land(); arrived(); return; }
+    if (instant || calm() || !d.world()) { land(); arrived(); return; }
     mode = 'hop';
     next = to;
     d.world()!.stage.hold();
@@ -496,11 +566,16 @@ export function initLibrary(d: LibraryDeps): Library {
     } else sites.forEach((_s, i) => drop(i));
   };
 
+  // the frame's lip shades the row's page as it shades the six painted pictures, until the visitor is through it
+  let lip = '';
+  const shade = (v: number) => { const t = v.toFixed(2); if (t !== lip) { lip = t; sites[ROW].el.style.setProperty('--lip', t); } };
+
   /** in the room, and on the way in and out: each page is laid over its picture with the camera's own matrix */
   const hang = () => {
     const w = d.world();
     if (!w || mode === 'closed' || mode === 'hop') return;
     const W = w.size[0], H = w.size[1];
+    shade(mode === 'site' && !closing ? 0 : 1 - Math.min(1, Math.max(0, (push.v - 0.6) / 0.4)));
     if (mode === 'site') { if (closing && index === ROW) place(ROW, w.room.matrix(ROW, W, H), 1); return; }
     sites.forEach((s, i) => {
       const f = w.room.focusOf(i);
@@ -521,25 +596,35 @@ export function initLibrary(d: LibraryDeps): Library {
 
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    const link = t.closest?.('a[href="#library"], a[href="#nonprofits"]');
-    if (link) { e.preventDefault(); if (link.getAttribute('href') === '#library') { cameFrom = 'library'; open(index === ROW ? 0 : index); } else { d.closeMenu(); toRow(); } return; }
+    const link = t.closest?.<HTMLAnchorElement>('a[href="#library"], a[data-row]');
+    if (link) {
+      // a new tab was asked for: the nonprofit concepts have an address of their own
+      if (link.dataset.row !== undefined && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+      e.preventDefault();
+      if (isOpen()) return;
+      opener = link;
+      if (link.dataset.row === undefined) { cameFrom = 'library'; open(index === ROW ? 0 : index); } else { d.closeMenu(); toRow(); }
+      return;
+    }
     if (!isOpen()) return;
     const go = t.closest<HTMLElement>('[data-go]');
     if (go && mode === 'site') { e.preventDefault(); goStop(index, Number(go.dataset.go)); return; }
     if (t.closest('.site a')) { e.preventDefault(); return; }
+    if (t.closest('.sbar__own')) return;
     if (t.closest('.lib__close')) close();
     else if (t.closest('.lib__go')) { e.preventDefault(); close(false, true); }
     else if (t.closest('.sbar__back')) { if (index === ROW) stepOut(); else leave(); }
     else if (t.closest('.sbar__pick')) pick(index);
     else if (t.closest('.sbar__step')) { const b = t.closest('.sbar__step') as HTMLElement; if (b.getAttribute('aria-disabled') !== 'true') hopTo(Number(b.dataset.step)); }
     else if (t.closest('.lib__step')) { const b = t.closest('.lib__step') as HTMLElement; if (b.getAttribute('aria-disabled') !== 'true') focus(index + Number(b.dataset.step)); }
+    else if (t.closest('.lib__all')) { wantAll = true; enter(ROW); }
     else if (t.closest('.lib__pick')) pick(items.indexOf(t.closest('.lib__item') as HTMLElement));
     else if (t.closest('.lib__enter')) enter(items.indexOf(t.closest('.lib__item') as HTMLElement));
     else if (t.closest('.lib__hit')) enter(index);
   });
   window.addEventListener('keydown', (e) => {
     if (!isOpen()) return;
-    if (e.key === 'Escape') { e.preventDefault(); if (mode === 'room') close(); else if (index === ROW) stepOut(); else leave(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (closing) return; if (mode === 'room') { if (held && cameFrom === 'library') { goHome('#library'); letGo(); } else close(); } else if (mode === 'in') turnBack(); else if (index === ROW) stepOut(); else leave(); return; }
     if (mode === 'site' && index === ROW) return;
     if (mode === 'site') {
       // the scrolling keys move the site wherever focus happens to be: on its heading, its navigation or the bar above it
@@ -551,10 +636,12 @@ export function initLibrary(d: LibraryDeps): Library {
       sites[index].scroll.scrollTo({ top: Math.max(0, Math.min(max, to)), behavior: e.repeat || d.still ? 'auto' : 'smooth' });
       return;
     }
-    if (mode !== 'room' || (e.target as HTMLElement).matches?.('input')) return;
+    if (mode !== 'room' || held || closing || (e.target as HTMLElement).matches?.('input')) return;
     if (e.key === 'ArrowRight') focus(index + 1);
     else if (e.key === 'ArrowLeft') focus(index - 1);
   });
+  // the row's files are fetched when somebody reaches for it, not before: most visitors never will
+  for (const ev of ['pointerover', 'focusin', 'touchstart'] as const) document.addEventListener(ev, (e) => { if ((e.target as Element).closest?.('a[data-row]')) row.hint(); }, { passive: true });
   // a wheel turned over a site's fixed navigation or the bar still scrolls the site
   el.addEventListener('wheel', (e) => {
     if (mode !== 'site' || index === ROW || e.ctrlKey || (e.target as HTMLElement).closest('[data-scroll], input')) return;
@@ -564,35 +651,52 @@ export function initLibrary(d: LibraryDeps): Library {
   let sx = 0, sy = 0;
   el.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   el.addEventListener('touchend', (e) => {
-    if (mode !== 'room') return;
+    if (mode !== 'room' || held || closing) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) focus(index + (dx < 0 ? 1 : -1));
   }, { passive: true });
 
-  /** #library opens the room, #library/kiln opens that site directly */
-  const fromHash = (hash: string, instant: boolean): boolean => {
-    const np = /^#nonprofits(?:\/([a-z]+))?$/.exec(hash);
+  const ROW_AT = /^#(?:nonprofits|library\/nonprofits)(?:\/([a-z]+))?\/?$/i;
+  /** #library opens the room, #library/kiln opens that site, #nonprofits/table opens that box. Nothing is written: the address is already right. */
+  const fromHash = (hash: string, instant: boolean): boolean => hush(() => {
+    const np = ROW_AT.exec(hash);
     if (np) {
-      rowBox = np[1] ?? '';
-      if (mode === 'site' && index === ROW) { row.go(rowBox); return true; }
-      const outside = mode === 'closed';
-      if (outside) { prevHash = ''; const b = rowBox; open(ROW, true); rowBox = b; cameFrom = 'page'; }
-      if (mode === 'site') leave(true, true);
-      if (mode === 'room') { focus(ROW, true); enter(ROW, true); try { history.replaceState(null, '', hash); } catch { /* same */ } }
+      const box = (np[1] ?? '').toLowerCase();
+      if (mode === 'site' && index === ROW) { rowBox = box; row.to(box); return true; }
+      if (mode === 'closed') { prevHash = ''; cameFrom = 'page'; open(ROW, true); }
+      if (mode === 'site') leave(true);
+      if (mode === 'room') { rowBox = box; focus(ROW, true); enter(ROW, true); }
       return true;
     }
-    const m = /^#library(?:\/([a-z]+))?$/.exec(hash);
+    const m = /^#library(?:\/([a-z]+))?\/?$/.exec(hash);
     if (!m) return false;
     const i = SITES.findIndex((s) => s.key === m[1]);
-    if (i < 0) { if (mode === 'closed') open(index, instant); else if (mode === 'site') leave(instant); return true; }
-    if (mode === 'closed') open(i, true);
-    if (mode === 'site' && i !== index) leave(true, true);
+    if (i < 0) {
+      if (mode === 'closed') { cameFrom = 'library'; open(index, instant); } else if (mode === 'site') { cameFrom = 'library'; leave(instant); } else if (held) letGo();
+      return true;
+    }
+    if (mode === 'closed') { cameFrom = 'library'; open(i, true); }
+    if (mode === 'site' && i !== index) leave(true);
     if (mode === 'room') { focus(i, true); enter(i, true); }
     return true;
+  });
+  /** the address moved (Back, Forward, or typed) */
+  const follow = () => {
+    const h = location.hash;
+    if (closing || resting || mode === 'out' || mode === 'hop') { late = true; return; }
+    if (mode === 'in' && /^#(library\/|nonprofits)/i.test(h)) { late = true; return; }
+    hush(() => {
+      if (mode === 'in' && h === '#library') { cameFrom = 'library'; turnBack(); return; }
+      if (mode === 'in' || !fromHash(h, false)) if (isOpen()) { prevHash = h; close(); }
+    });
   };
-  window.addEventListener('hashchange', () => { if (!fromHash(location.hash, false) && isOpen()) { prevHash = location.hash; close(); } });
-  // the nonprofit row on its own address hands over what was chosen there
-  try { concept = cleanPick(JSON.parse(sessionStorage.getItem('hudmeta-pick') ?? 'null')); sessionStorage.removeItem('hudmeta-pick'); } catch { /* no storage here */ }
+  window.addEventListener('popstate', () => {
+    const u = undo; undo = null;
+    if (u && performance.now() - u.at < 1500) { if (location.hash !== u.to) setHash(u.to); return; }
+    follow();
+  });
+  // what was chosen in the row, there or on the row's own address, is still chosen after a reload
+  try { concept = cleanPick(JSON.parse(sessionStorage.getItem('hudmeta-pick') ?? 'null')); } catch { /* no storage here */ }
 
   applyPick();
   return {

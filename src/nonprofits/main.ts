@@ -15,7 +15,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (
 const hold = $<HTMLButtonElement>('#hold'), skip = $<HTMLAnchorElement>('#skip'); const barHome = bar.innerHTML.replace(/<button id="hold".*?<\/button>/, '');
 /** where the way out leads: the page, or the library room */
 let backTo = 'Hudmeta'; const label = () => { const m = bar.querySelector('.mark'); if (!m) return; m.querySelector('span')!.textContent = backTo; m.setAttribute('aria-label', backTo === 'Hudmeta' ? 'Back to Hudmeta' : 'Back to the library'); };
-let stage: Stage | null = null, dead = false, def: Def | null = null, homeAt = 0, p = 0, paused = false;
+let stage: Stage | null = null, dead = false, def: Def | null = null, p = 0, paused = false;
 /** hanging in Hudmeta's frame, or on the way in or out of it: one held picture */
 let waiting = host.inside;
 const pick: Record<string, Choice> = {}; let name = '';
@@ -26,7 +26,7 @@ const fonts = new Set<string>(); const fontFor = (d?: Def) => { if (d && !fonts.
 type Track = { el: HTMLElement; items: HTMLElement[]; marks: number[]; tops: number[]; bots: number[]; flow: boolean; mid: number; head: number };
 let track: Track; let W = 0, H = 0, tall = false;
 function read(el: HTMLElement, items: HTMLElement[]): Track {
-  el.classList.remove('flow'); for (const i of items) i.style.transform = ''; H = $('.stage', el).getBoundingClientRect().height || innerHeight; W = doc.clientWidth; tall = W < H * 0.95;
+  el.classList.remove('flow'); for (const i of items) i.style.transform = ''; H = $('.stage', el).getBoundingClientRect().height || innerHeight; W = doc.clientWidth; tall = W < H * 0.95 || W < 560;
   const inner = (i: HTMLElement) => { const kids = [...i.children] as HTMLElement[], a = kids[0].getBoundingClientRect(), b = kids[kids.length - 1].getBoundingClientRect(); return { top: a.top, bottom: b.bottom }; };
   const base = $('.stage', el).getBoundingClientRect().top, b = items.map(inner), hd = Math.max(56, bar.getBoundingClientRect().height);
   const flow = dead || b.some(r => r.top - base < hd - 6 || r.bottom - base > H + 2) || items.some(i => i.scrollWidth > i.clientWidth + 2);
@@ -85,10 +85,10 @@ let lenis: import('lenis').default | null = null;
 /* ---- in and out of a box ---- */
 let busy = false;
 function build(d: Def) {
-  if (!def) homeAt = scrollY; def = d; fontFor(d); const next = defs[(defs.indexOf(d) + 1) % defs.length];
+  def = d; fontFor(d); const next = defs[(defs.indexOf(d) + 1) % defs.length];
   wrap.className = 'w'; wrap.innerHTML = html(d, next, choice(d), d.slug === 'strings'); home.hidden = true; wrap.hidden = false;
   bar.innerHTML = `<button type="button" data-home>All boxes</button><nav aria-label="This concept"><button type="button" data-fit>Make it yours</button><button type="button" class="give" data-to="4">Give</button></nav>`; $('nav', bar).append(hold); skip.href = '#give'; skip.textContent = 'Skip to the giving form';
-  fill(wrap, d, choice(d)); $<HTMLInputElement>('#fname').value = name; document.title = `${d.title}, a nonprofit website concept by Hudmeta`; last = -1;
+  fill(wrap, d, choice(d)); $<HTMLInputElement>('#fname').value = name; host.title(`${d.title}, a nonprofit website concept by Hudmeta`); last = -1;
 }
 async function open(d: Def, push = true, coin = true) {
   if (busy) return; busy = true; all.open && all.close();
@@ -116,30 +116,33 @@ async function picture(d: Def) {
 /** Back or Forward pressed while a box was opening: catch up with the address */
 function settle() { const d = bySlug(host.at().slice(1)); if (d && d !== def) void open(d, false, false); else if (!d && def) void leave(false, host.at()); }
 async function leave(push = true, to = '') {
-  if (!def || busy) return; lastPick = taken(def); to = /^#(evidence|standard|fit|contact)$/.test(to) ? to : ''; busy = true; const i = defs.indexOf(def);
-  veil.style.setProperty('--veil', defs[i].shelf.wall); await fade(1); snd?.stop();
-  def = null; unfill(); wrap.hidden = true; wrap.innerHTML = ''; home.hidden = false; bar.innerHTML = barHome; label(); $('nav', bar).append(hold); skip.href = '#evidence'; skip.textContent = 'Skip the boxes'; doc.classList.remove('dusk'); $<HTMLInputElement>('#n0').value = name; if (broken) { broken = false; dead = !!stage?.e.lost; doc.classList.toggle('dead', dead); doc.classList.toggle('ready', !dead); } document.title = 'Nonprofit website concepts by Hudmeta'; last = -1;
+  if (!def || busy) return; lastPick = taken(def); to = sect(to) ? to : ''; busy = true; const i = defs.indexOf(def);
+  if (!waiting) { veil.style.setProperty('--veil', defs[i].shelf.wall); await fade(1); } snd?.stop();
+  def = null; unfill(); wrap.hidden = true; wrap.innerHTML = ''; home.hidden = false; bar.innerHTML = barHome; label(); $('nav', bar).append(hold); skip.href = '#evidence'; skip.textContent = 'Skip the boxes'; doc.classList.remove('dusk'); $<HTMLInputElement>('#n0').value = name; if (broken) { broken = false; dead = !!stage?.e.lost; doc.classList.toggle('dead', dead); doc.classList.toggle('ready', !dead); } host.title('Nonprofit website concepts by Hudmeta'); last = -1;
   if (push) host.push(to); stage?.home(); measure();
   const y = to ? $(to).getBoundingClientRect().top + scrollY : at(i + 1); lenis?.resize(); scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true }); onScroll();
   if (!to) if (!waiting) $<HTMLElement>(`.stop [data-open=${defs[i].slug}]`).focus({ preventScroll: true });
-  await fade(0); busy = false; void homeAt; settle();
+  if (!waiting) await fade(0); busy = false; settle();
 }
 const frame = () => new Promise(r => requestAnimationFrame(r));
-function fade(to: number) { if (still.matches || document.hidden) { veil.style.opacity = String(to); return Promise.resolve(); } const a = veil.animate([{ opacity: getComputedStyle(veil).opacity }, { opacity: to }], { duration: to ? 260 : 420, easing: 'ease-out', fill: 'forwards' }); return Promise.race([a.finished, new Promise(r => setTimeout(r, 700))]).then(() => { veil.style.opacity = String(to); a.cancel(); }); }
+const HERO = '#BFE8D4';
+function fade(to: number, ms = to ? 260 : 420) { if (still.matches || document.hidden) { veil.style.opacity = String(to); return Promise.resolve(); } const a = veil.animate([{ opacity: getComputedStyle(veil).opacity }, { opacity: to }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); return Promise.race([a.finished, new Promise(r => setTimeout(r, 700))]).then(() => { veil.style.opacity = String(to); a.cancel(); }); }
 
 /* ---- taps and keys ---- */
 let lastPick: host.Pick | null = null;
-const taken = (d: Def): host.Pick => { const c = choice(d); return { title: d.title, org: name.trim(), kind: d.causes[c.cause].kind, colors: d.palettes[c.pal].name }; };
+const taken = (d: Def): host.Pick => { const c = choice(d); return { title: d.title, org: name.trim(), kind: c.cause ? d.causes[c.cause].kind : '', colors: c.pal ? d.palettes[c.pal].name : '' }; };
 const pics = () => $$<HTMLImageElement>('img[data-src]', all).forEach(i => { i.src = new URL(i.dataset.src!, document.baseURI).href; i.removeAttribute('data-src'); });
 hold.addEventListener('click', () => { paused = !paused; hold.setAttribute('aria-pressed', String(paused)); onScroll(); });
 let snd: { on: boolean; toggle(): boolean; pluck(i: number, n: number): void; strum(): void; stop(): void } | null = null;
+const sect = (h: string) => /^#(evidence|standard|fit|contact)$/.test(h);
+const menu = () => { defs.forEach(fontFor); all.showModal(); pics(); };
 const count = () => { if (def && stage) $('[data-count]', wrap).textContent = words(def, choice(def).cause).turn.done(stage.s.acts); };
-let bare = 0;
+let bare = 0, fitBy: HTMLElement | null = null;
 function act() { if (!def) return; if (stage && !dead) { stage.act(); count(); } else $('[data-count]', wrap).textContent = words(def, choice(def).cause).turn.done(++bare); }
 document.addEventListener('click', async e => {
   const b = (e.target as Element).closest<HTMLElement>('button,a'); if (!b) return; const d = b.dataset;
   if ('open' in d) { if (b.closest('#all')) all.close(); await open(bySlug(d.open!)!, true, !def); }
-  else if ('next' in d) toY(at(1)); else if ('all' in d) { defs.forEach(fontFor); all.showModal(); pics(); }
+  else if ('next' in d) toY(at(1)); else if ('all' in d) menu();
   else if ('close' in d) all.close(); else if ('home' in d) await leave();
   else if ('host' in d) { if (host.inside) { e.preventDefault(); host.tell({ hm: 'leave' }); } }
   else if ('start' in d) { e.preventDefault(); host.start(def ? taken(def) : lastPick ? { ...lastPick, org: name.trim() } : name.trim() ? { title: '', org: name.trim(), kind: '', colors: '' } : null); }
@@ -147,16 +150,19 @@ document.addEventListener('click', async e => {
   else if (b.id === 'skip' && def) { e.preventDefault(); toY(at(4), true); onScroll(); $('[name=amount]', wrap).focus({ preventScroll: true }); }
   else if (b instanceof HTMLAnchorElement && b.getAttribute('href')?.startsWith('#')) { e.preventDefault(); const h = b.getAttribute('href')!, t = $(h); if (!host.inside) { host.note({ y: scrollY }); host.push(h); } toY(t.getBoundingClientRect().top + scrollY, b.id === 'skip'); t.tabIndex = -1; t.focus({ preventScroll: true }); }
   else if ('to' in d) toY(at(+d.to!)); else if ('act' in d) act();
-  else if ('fit' in d) { const f = $<HTMLDialogElement>('#fitter'); f.classList.toggle('at-left', !tall && def!.sides[Math.round(p)] === 'right'); f.open ? f.close() : f.show(); if (f.open) $('#fname').focus({ preventScroll: true }); }
-  else if ('fitclose' in d) { $<HTMLDialogElement>('#fitter').close(); $('[data-fit]', bar).focus(); }
+  else if ('fit' in d) { fitBy = b; const f = $<HTMLDialogElement>('#fitter'); f.classList.toggle('at-left', !tall && def!.sides[Math.round(p)] === 'right'); f.open ? f.close() : f.show(); if (f.open) $('#fname').focus({ preventScroll: true }); }
+  else if ('fitclose' in d) { $<HTMLDialogElement>('#fitter').close(); (fitBy?.isConnected ? fitBy : $('[data-fit]', bar)).focus({ preventScroll: true }); }
   else if ('sound' in d) { snd ??= (await import('./worlds/strings-sound')).sound; const on = snd.toggle(); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Turn sound off' : 'Turn sound on'; }
 });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape' || all.open) return; const f = document.querySelector<HTMLDialogElement>('#fitter'); if (f?.open) { f.close(); $('[data-fit]', bar).focus(); } else if (host.inside && !busy) { if (def) void leave(); else host.tell({ hm: 'leave' }); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || all.open) return;
+  // in a field, Escape puts the field down first; what was typed stays
+  const a = document.activeElement; if (a instanceof HTMLInputElement && a.type === 'text') { a.blur(); return; }
+  const f = document.querySelector<HTMLDialogElement>('#fitter'); if (f?.open) { f.close(); (fitBy?.isConnected ? fitBy : $('[data-fit]', bar)).focus({ preventScroll: true }); } else if (host.inside && !busy) { if (def) void leave(); else host.tell({ hm: 'leave' }); } });
 all.addEventListener('click', e => { if (e.target === all) all.close(); });
 const SAMPLE = 'Sample form. No money is taken.';
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target as HTMLFormElement;
-  if (f.matches('.namer')) { name = $<HTMLInputElement>('#n0').value.trim(); toY(at(1), true); say.textContent = name ? `${name} is now on every box.` : ''; defs.forEach(fontFor); all.showModal(); pics(); return; }
+  if (f.matches('.namer')) { name = $<HTMLInputElement>('#n0').value.trim(); toY(at(1), true); menu(); const now = $('#all-say'); now.textContent = ''; if (name) setTimeout(() => { now.textContent = `${name} is now on every box.`; }, 150); return; }
   const own = $<HTMLInputElement>('#own', f), raw = own.value.trim().replace(/[$,\s]/g, ''), amt = raw ? (/^\d+(\.\d{1,2})?$/.test(raw) ? +raw : NaN) : +(f.querySelector<HTMLInputElement>('[name=amount]:checked')?.value ?? NaN), err = $('.err', f), th = $('[data-thanks]', f);
   own.removeAttribute('aria-invalid'); own.removeAttribute('aria-describedby'); th.textContent = SAMPLE;
   if (!(amt >= 1) || amt > 100000) { err.textContent = raw ? 'Type an amount from 1 to 100000.' : 'Pick an amount, or type your own.'; if (raw) { own.setAttribute('aria-invalid', 'true'); own.setAttribute('aria-describedby', 'gerr'); own.focus(); } else $('[name=amount]', f).focus(); return; }
@@ -174,7 +180,7 @@ document.addEventListener('input', e => {
 document.addEventListener('focusin', e => { if (!track || track.flow || busy) return; const c = (e.target as Element).closest<HTMLElement>('.stop,.ch'); if (!c) return; const i = +c.dataset.i!; if (Math.abs(place() - i) > 0.3 && (e.target as Element).matches(':focus-visible')) toY(at(i)); });
 addEventListener('popstate', e => { if (busy) return; if (bySlug(host.at().slice(1)) !== (def ?? undefined)) { settle(); return; } if (!def) { const t = host.at().length > 1 && document.getElementById(host.at().slice(1)); toY(t && t !== row ? t.getBoundingClientRect().top + scrollY : (e.state as { y?: number } | null)?.y ?? 0, true); } });
 // while the coin drops, the page holds still
-for (const ev of ['wheel', 'touchmove'] as const) addEventListener(ev, e => { if (busy) e.preventDefault(); }, { passive: false }); addEventListener('keydown', e => { if (busy && /^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault(); });
+for (const ev of ['wheel', 'touchmove'] as const) addEventListener(ev, e => { if (busy) e.preventDefault(); }, { passive: false }); addEventListener('keydown', e => { if (busy && /^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault(); if (busy && (e.key === ' ' || e.key === 'Enter')) stage?.shelf.rush(); }); addEventListener('pointerdown', () => { if (busy) stage?.shelf.rush(); });
 
 /* ---- pointer on the picture ---- */
 let down: { x: number; y: number; id: number; moved: boolean } | null = null;
@@ -204,8 +210,8 @@ const start = async () => {
   let back = 0; if (!host.inside) try { const k = JSON.parse(sessionStorage.getItem('hudmeta-nonprofits') ?? 'null'); if (k && k.h === host.at() && k.w === innerWidth) { back = k.y; name = k.n || name; $<HTMLInputElement>('#n0').value = name; if (d0) fill(wrap, d0, choice(d0)); } } catch { /* no memory, start at the top */ }
   if (back) { scrollTo(0, back); onScroll(); } else if (sec && sec !== row) scrollTo(0, sec.getBoundingClientRect().top + scrollY);
   try {
-    await document.fonts.load('40px "Bowlby One"').catch(() => {});
-    const { Stage } = await import('./scene'); stage = new Stage($<HTMLCanvasElement>('#stage')); stage.clearShelf = () => clear(p); stage.clearWorld = clear;
+    const [{ Stage }] = await Promise.all([import('./scene'), document.fonts.load('40px "Bowlby One"').catch(() => {})]);
+    stage = await Stage.make($<HTMLCanvasElement>('#stage'), () => clear(p)); stage.clearWorld = clear; stage.e.size();
     stage.e.onlost = noPicture; stage.e.onback = () => { if (broken) return; dead = false; doc.classList.remove('dead'); doc.classList.add('ready'); stage!.relight(); if (def && stage!.def !== def) void picture(def); measure(); };
     onScroll(); if (def) void picture(def); else { stage.shelf.hop(!waiting && !still.matches && p < 0.05); stage.e.draw(); } doc.classList.add('ready');
   } catch (e) { console.warn('No 3D here, showing the page without it.', e); noPicture(); }
@@ -214,14 +220,23 @@ const start = async () => {
 };
 /* ---- hanging in Hudmeta's library ---- */
 host.listen(async m => {
-  if (m.hm === 'arrive') { waiting = false; backTo = m.back; label(); doc.classList.add('in'); onScroll(); if (!def) { stage?.shelf.hop(!still.matches && p < 0.05); stage?.e.wake(); $('h1', home).focus({ preventScroll: true }); } else $('h1', wrap).focus({ preventScroll: true }); }
-  else if (m.hm === 'go') { host.moved(m.box); if (!busy) settle(); }
+  if (m.hm === 'edge') { m.at.forEach((v, i) => v > 0 ? doc.style.setProperty('--s' + 'trbl'[i], `${v}px`) : doc.style.removeProperty('--s' + 'trbl'[i])); measure(); }
+  else if (m.hm === 'label') { backTo = m.back; label(); }
+  else if (m.hm === 'veil') { if (def || scrollY > 4) { waiting = true; veil.style.setProperty('--veil', HERO); void fade(1, 180); } }
+  else if (m.hm === 'arrive') {
+    waiting = false; backTo = m.back; label(); doc.classList.add('in'); onScroll();
+    if (def) $('h1', wrap).focus({ preventScroll: true });
+    else if (sect(host.at())) { const t = $(host.at()); t.tabIndex = -1; t.focus({ preventScroll: true }); }
+    else { stage?.shelf.hop(!still.matches && p < 0.05); stage?.e.wake(); $('h1', home).focus({ preventScroll: true }); if (m.all) menu(); }
+  }
+  else if (m.hm === 'go') { host.moved(m.box); if (!busy) { settle(); if (!def && sect(host.at())) toY($(host.at()).getBoundingClientRect().top + scrollY, true); } }
   else if (m.hm === 'rest') {
     // the way out shows the opening of this page again, whatever the visitor was looking at
     while (busy) await new Promise(r => setTimeout(r, 60));
     if (all.open) all.close(); host.moved(''); const far = !!def || scrollY > 4; waiting = true;
-    if (far) { if (def) await leave(false); veil.style.setProperty('--veil', '#BFE8D4'); await fade(1); lenis?.resize(); scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true, force: true }); onScroll(); stage?.e.wake(); await frame(); await frame(); await fade(0); }
-    onScroll(); doc.classList.remove('in'); host.tell({ hm: 'rested' });
+    // one wash of the frame's own colour; the page goes back to its opening under it, and the picture comes up as the visitor steps back
+    if (far) { veil.style.setProperty('--veil', HERO); await fade(1, 200); if (def) await leave(false); lenis?.resize(); scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true, force: true }); onScroll(); stage?.e.wake(); await frame(); await frame(); }
+    onScroll(); doc.classList.remove('in'); host.tell({ hm: 'rested' }); if (far) void fade(0, 420);
   } else if (m.hm === 'end') { stage?.e.renderer.forceContextLoss(); }
 });
 addEventListener('pagehide', () => { try { sessionStorage.setItem('hudmeta-nonprofits', JSON.stringify({ h: host.at(), w: innerWidth, y: scrollY, n: name })); } catch { /* private window */ } });

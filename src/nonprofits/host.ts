@@ -6,8 +6,9 @@ export type Pick = { title: string; org: string; kind: string; colors: string };
 type Out =
   | { hm: 'ready' } | { hm: 'rested' }              // first picture drawn; back at the top and holding still
   | { hm: 'at'; box: string }                       // a box was opened (its name) or closed ('')
+  | { hm: 'title'; title: string }                  // what the window should be called
   | { hm: 'leave' } | { hm: 'start'; pick: Pick | null };
-export type In = { hm: 'arrive'; back: string } | { hm: 'rest' } | { hm: 'go'; box: string } | { hm: 'end' };
+export type In = { hm: 'arrive'; back: string; all?: boolean } | { hm: 'label'; back: string } | { hm: 'veil' } | { hm: 'edge'; at: number[] } | { hm: 'rest' } | { hm: 'go'; box: string } | { hm: 'end' };
 
 export const inside = window.name === 'hudmeta' && window.parent !== window;
 let held = location.hash;
@@ -21,6 +22,8 @@ export function push(hash: string, state: object = {}) {
   try { history.pushState(state, '', hash || location.pathname + location.search); } catch { /* a sandboxed frame may refuse */ }
 }
 export const note = (state: object) => { if (!inside) try { history.replaceState(state, ''); } catch { /* same */ } };
+/** the window's title, wherever the window is */
+export const title = (t: string) => { document.title = t; tell({ hm: 'title', title: t }); };
 /** the page outside moved (Back, Forward, a link): follow without writing anything */
 export const moved = (box: string) => { held = box ? `#${box}` : ''; };
 

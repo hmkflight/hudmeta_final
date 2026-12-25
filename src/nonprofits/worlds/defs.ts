@@ -85,7 +85,7 @@ export const defs: Def[] = [
     turn: { head: 'Push the clouds away.', body: 'Drag or tap the clouds to clear the sky.', button: 'Clear a cloud', done: k => k >= 6 ? 'The sky is clear.' : k ? `${n(k, 'cloud', 'clouds')} gone, ${6 - k} left.` : 'Six clouds to clear.' },
     proof: { head: 'What clears the sky', body: 'Dry beds first, then roofs, then power.' },
     give: { head: 'Help the sun come out' },
-    reason: { id: 'hope', why: 'We show the town, never people at their worst. The story ends in better weather, and the visitor helped.' },
+    reason: { id: 'hope', why: 'It shows the town, never people at their worst. The story ends in better weather, and the visitor helped.' },
     bends: 'Rain can become snow, smoke or heat. The town can be redrawn as your own.',
     palettes: [
       { name: 'Bright day', bg: '#8DB7E8', ink: '#0C1F3D', card: '#FFFFFF', cardInk: '#0C1F3D', pop: '#0C1F3D', popInk: '#FFD84D', c: ['#F5C518', '#FFFFFF', '#E2543E', '#3D6B4F', '#4A5A78', '#F4A98A'] },
