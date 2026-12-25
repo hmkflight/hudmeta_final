@@ -458,7 +458,7 @@ if (run()) { // in and out of all six, by click, by keyboard and by address; the
   ok('next inside a site goes straight through to the next site', hopped && hs.hash === '#library/brass' && hs.end === 'true' && hs.shown === 1, JSON.stringify(hs));
   await page.click('.sbar__pick');
   const pk = await page.evaluate(() => ({ pressed: document.querySelector('.sbar__pick').getAttribute('aria-pressed'), mail: getComputedStyle(document.querySelector('.sbar__mail')).display, line: document.querySelector('#style-line b').textContent, href: decodeURIComponent(document.querySelector('.b8 a.btn--start').getAttribute('href')) }));
-  ok('picking from inside a site carries into the email', pk.pressed === 'true' && pk.mail !== 'none' && pk.line === 'Brass' && pk.href.includes('(Brass style)') && pk.href.includes('Style: Brass'), JSON.stringify(pk));
+  ok('picking from inside a site carries into the email', pk.pressed === 'true' && pk.mail !== 'none' && pk.line === 'Brass' && pk.href.includes('(Brass style)') && pk.href.includes('in the Brass style'), JSON.stringify(pk));
   await page.keyboard.press('Escape'); await until(page, 'room', 5);
 
   // ten entries: nothing left behind on the graphics card

@@ -10,7 +10,7 @@ export function html(d: Def, next: Def, c: Choice, sound: boolean) {
   <section class="ch" data-i="0" data-side="${s[0]}"><div class="in"><p class="org" data-org></p><h1 tabindex="-1" data-head>${esc(k.head)}</h1><p class="b" data-lede>${esc(k.lede)}</p><p class="go"><button class="btn" type="button" data-to="4">Give</button><button class="txt" type="button" data-to="1">See how it works</button></p><p class="note">A website concept by Hudmeta. The nonprofit and the amounts are made up.</p><p class="help" hidden>Need help now in the US? <a href="tel:988">Call or text 988</a>.</p></div></section>
   <section class="ch" data-i="1" data-side="${s[1]}"><div class="in"><h2 data-w="story.head"></h2><p class="b" data-w="story.body"></p></div></section>
   <section class="ch" data-i="2" data-side="${s[2]}"><div class="in"><h2 data-w="turn.head"></h2><p class="b" data-w="turn.body"></p><p class="go"><button class="btn" type="button" data-act data-w="turn.button"></button>${sound ? '<button class="txt" type="button" data-sound aria-pressed="false">Turn sound on</button>' : ''}</p><p class="b count" data-count aria-live="polite"></p></div></section>
-  <section class="ch" data-i="3" data-side="${s[3]}"><div class="in"><h2 data-w="proof.head"></h2><p class="b" data-w="proof.body"></p><ul class="gifts" data-gifts></ul><p class="note">Sample amounts.</p></div></section>
+  <section class="ch" data-i="3" data-side="${s[3]}"><div class="in"><h2 data-w="proof.head"></h2><p class="b" data-w="proof.body"></p><ul class="gifts" data-gifts></ul><p class="note">Made-up amounts.</p></div></section>
   <section class="ch" data-i="4" data-side="${s[4]}"><div class="in"><h2 data-w="give.head"></h2>
     <form class="form" id="give" novalidate><fieldset><legend data-legend></legend><div data-opts></div>
     <div class="own"><label for="own">Another amount, $</label><input id="own" type="text" inputmode="decimal" autocomplete="off" maxlength="7"></div></fieldset>
@@ -19,12 +19,12 @@ export function html(d: Def, next: Def, c: Choice, sound: boolean) {
   </div></div>
   <section class="after"><div class="wrap">
     <div><h2>The thinking behind it</h2><p>${esc(d.reason.why)}</p><p>${esc(f.found)}</p><p class="src"><a href="${f.url}" target="_blank" rel="noopener">${esc(f.source)}</a></p></div>
-    <div><h2>How far it bends</h2><p>${esc(d.bends)}</p><p>Name, colors and cause are one tap away. The giving form stays the same in every version.</p><p class="go"><button class="btn" type="button" data-fit>Make it yours</button></p></div>
-    <div class="next"><div><h2>Want this for your nonprofit?</h2><p>$1,500 for the whole website, built in one week at most.</p></div><p class="go" style="margin:0"><button class="btn" type="button" data-start>Email Hudson about this one</button><button class="txt" type="button" data-open="${next.slug}">Open ${esc(next.title)}</button><button class="txt" type="button" data-home>All boxes</button></p></div>
+    <div><h2>What you can change</h2><p>${esc(d.bends)}</p><p>Name, colors and cause are one tap away. The giving form stays the same in every version.</p><p class="go"><button class="btn" type="button" data-fit>Make it yours</button></p></div>
+    <div class="next"><div><h2>Want this for your nonprofit?</h2><p>$1,500 for the whole website, built in one week at most. The domain is not included.</p></div><p class="go" style="margin:0"><button class="btn" type="button" data-start>Email Hudson about this one</button><button class="txt" type="button" data-open="${next.slug}">Open ${esc(next.title)}</button><button class="txt" type="button" data-home>All concepts</button></p></div>
   </div></section>
-  <dialog id="fitter" aria-labelledby="fit-h" data-lenis-prevent><div class="dlg-top"><h2 id="fit-h">Make it yours</h2><button class="txt" type="button" data-fitclose>Done</button></div>
+  <dialog id="fitter" tabindex="-1" aria-labelledby="fit-h" data-lenis-prevent><div class="dlg-top"><h2 id="fit-h">Make it yours</h2><button class="txt" type="button" data-fitclose>Done</button></div>
     <p class="org" data-org></p>
-    <label class="f" for="fname">Nonprofit name</label><input id="fname" type="text" maxlength="60" autocomplete="organization">
+    <label class="f" for="fname">Nonprofit name</label><input id="fname" type="text" maxlength="90" autocomplete="organization">
     <fieldset><legend>Kind of cause</legend><div class="pick">${d.causes.map((q, i) => `<label><input type="radio" name="cause" value="${i}"${i === c.cause ? ' checked' : ''}>${esc(q.kind)}</label>`).join('')}</div></fieldset>
     <fieldset style="margin:0"><legend>Colors</legend><div class="pick">${d.palettes.map((q, i) => `<label><input type="radio" name="pal" value="${i}"${i === c.pal ? ' checked' : ''}><i style="--a:${q.bg};--b:${q.pop}" aria-hidden="true"></i>${esc(q.name)}</label>`).join('')}</div></fieldset><p class="go" style="margin-top:14px"><button class="btn" type="button" data-start>Email Hudson about this one</button></p></dialog>`;
 }
@@ -36,7 +36,7 @@ export function fill(root: HTMLElement, d: Def, c: Choice, acts = 0) {
   root.querySelector('[data-count]')!.textContent = words(d, c.cause).turn.done(acts);
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!, k = d.causes[c.cause], p = d.palettes[c.pal], org = c.name.trim() || k.org;
   root.querySelectorAll('[data-org]').forEach(e => { e.textContent = org; }); $('[data-head]').textContent = k.head; $('[data-lede]').textContent = k.lede; $('[data-legend]').textContent = `Give to ${org}`;
-  $('.note').textContent = c.name.trim() ? 'A website concept by Hudmeta, not this organization’s real site. Words and amounts are samples.' : 'A website concept by Hudmeta. The nonprofit and the amounts are made up.';
+  $('.note').textContent = c.name.trim() ? 'A website concept by Hudmeta, not this organization’s real site. The words and amounts are made up.' : 'A website concept by Hudmeta. The nonprofit and the amounts are made up.';
   $('.help').hidden = k.note !== 'help';
   $('[data-gifts]').innerHTML = k.gifts.map(g => `<li><b>$${g.amount}</b><span>${esc(g.does)}</span></li>`).join('');
   const was = root.querySelector<HTMLInputElement>('[name=amount]:checked')?.dataset.n;

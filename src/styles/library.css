@@ -32,6 +32,7 @@
 .lib:focus { outline: none; }
 .is-passing .lib__ui { opacity: 0; }
 .in-site .lib__ui { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
+.is-back.in-site .lib__ui { opacity: 1; visibility: visible; transition: opacity 260ms linear; }
 .lib__bar { display: flex; align-items: center; gap: var(--s5); height: var(--hdr); }
 .lib__where { color: var(--chalk); display: flex; align-items: center; }
 .lib__door { width: 9px; height: 15px; border: 1.5px solid var(--chalk); border-bottom: 0; margin-right: var(--s3); }
@@ -103,6 +104,7 @@
 main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 .lib-open main, .lib-open .hdr, .lib-open .ftr, .lib-open .rail, .lib-open .skip { opacity: 0; pointer-events: none; }
 .lib-open .view * { pointer-events: none !important; }
+.lib-open.lib-leaving :is(main, .hdr, .ftr, .rail) { opacity: 1; }
 .site-open.has-ptr .ptr { display: none; }
 .site-open.has-ptr, .site-open.has-ptr button, .site-open.has-ptr a, .site-open.has-ptr input, .site-open.has-ptr label { cursor: auto; }
 .site-open.has-ptr a, .site-open.has-ptr button { cursor: pointer; }
@@ -565,6 +567,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 @media (min-aspect-ratio: 6/5) and (max-width: 519px) {
   .gl .lib__ui { background: rgb(10 18 22 / .9); overflow-y: auto; pointer-events: auto; grid-template-rows: auto auto auto; }
   .gl .lib__hit { display: none; }
+  .gl .lib__list { min-height: auto; }
   .gl .lib__item.is-focus { height: auto; justify-content: flex-start; padding-top: var(--s2); }
   .gl .lib__do { flex-direction: column; }
   .gl .lib__do .btn { flex: none; }

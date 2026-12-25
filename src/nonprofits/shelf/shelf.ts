@@ -13,6 +13,7 @@ export class Shelf implements View {
   boxes: Box[] = []; coin = makeCoin(); wall = new Color(HERO);
   /** 0 hero, 1..8 at a box */
   p = 0; still = false; px = 0; py = 0; clearRect: () => Rect;
+  hung = false; private sx = 0; private sy = 0; private amp = 0;
   private sun; private floor: Mesh; private walls = [new Color(HERO)]; private t = 0; private look = new Vector3(); private eye = new Vector3();
   private fall: { i: number; t: number; done: () => void } | null = null;
   constructor(private e: Engine, clear: () => Rect) {
@@ -37,6 +38,10 @@ export class Shelf implements View {
   tick(_now: number, dt: number) {
     if (!this.still) this.t += dt;
     let more = !this.still && this.p < 8.2;
+    // the camera leans after the pointer, never at once; hanging in the library, everything comes to rest where its still picture has it
+    const k = 1 - Math.exp(-dt * 14), idle = this.hung ? 0 : 1, gx = this.hung ? 0 : this.px, gy = this.hung ? 0 : this.py;
+    this.sx += (gx - this.sx) * k; this.sy += (gy - this.sy) * k; this.amp += (idle - this.amp) * k;
+    if (Math.abs(gx - this.sx) + Math.abs(gy - this.sy) + Math.abs(idle - this.amp) > 0.003) more = true; else { this.sx = gx; this.sy = gy; this.amp = idle; }
     if (this.fall) { this.fall.t += dt * this.fast; more = true; }
     if (this.hello < 1) { this.hello = Math.min(1, this.hello + dt / 1.5); more = true; }
     this.pose(this.p, this.t, this.fall ? this.fall.t : -1);
@@ -50,10 +55,10 @@ export class Shelf implements View {
     const i = clamp(Math.floor(p), 0, 7), f = clamp(p - i), go = smooth(span(f, 0.12, 0.88)), rest = 1 - Math.sin(Math.PI * clamp(go)) ** 0.5;
     // the boxes stand close together at first, then make room for the words
     const GAP = tall ? 6.4 : 10, gap = lerp(NEAR, GAP, smooth(clamp(p)));
-    const at = (k: number) => k <= 0 ? -2.05 : (k - 1) * GAP + (tall ? 1.9 : 2.08);
+    const at = (k: number) => k <= 0 ? (tall ? -2.7 : this.e.H < 660 ? -2.45 : -3.0) : (k - 1) * GAP + (tall ? 1.9 : 2.08);
     const x = lerp(at(i), at(i + 1), go);
     c.position.set(x, R - 0.14, 1.45); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
-    c.rotation.order = 'YXZ'; c.rotation.y = -0.42 * rest + Math.sin(t * 0.9) * 0.12 * rest; const N = tall ? 2 : 3; c.rotation.z = -Math.PI * 2 * (i === 0 ? go : 1 + (i - 1 + go) * N); // whole turns, so it always stops the right way up
+    c.rotation.order = 'YXZ'; c.rotation.y = -0.42 * rest + Math.sin(t * 0.9) * 0.12 * rest * this.amp; const N = tall ? 2 : 3; c.rotation.z = -Math.PI * 2 * (i === 0 ? go : 1 + (i - 1 + go) * N); // whole turns, so it always stops the right way up
     const hi = this.hello, wave = (a: number, b: number) => { const u = span(hi, a, b); return hi >= 1 || u >= 1 ? 0 : Math.sin(u * Math.PI); };
     if (hi < 1 && p < 1) { c.position.y += wave(0, 0.55) * 1.7; c.rotation.y += smooth(span(hi, 0, 0.62)) * Math.PI * 4; }
     // boxes: the near one is awake
@@ -62,8 +67,8 @@ export class Shelf implements View {
     const fr = this.clearRect(), slim = p < 1 && fr.w / fr.h < 1.6, back = slim ? 1 : clamp(2.62 / (fr.w / fr.h), 1, 1.5);
     const h = smooth(clamp(p)), k = clamp(p - 1, 0, 7), kx = Math.floor(k) * GAP + smooth(span(k - Math.floor(k), 0.06, 0.94)) * GAP, side = Math.sin(k * Math.PI) , lean = Math.cos(k * Math.PI);
     const eye = this.eye.set(lerp(slim ? -8.2 : 3.75 - 8.75 * back, kx + lean * 1.9, h), lerp(slim ? 5.0 : 1.05 + 1.45 * back, 2.35 + Math.abs(side) * 0.5, h), lerp(slim ? 9.2 : 8.7 * back, 10.4 + Math.abs(side) * 2.2, h));
-    const look = this.look.set(lerp(slim ? 2.6 : 3.75, kx + (tall ? 0.25 : 0.66), h), lerp(slim ? 0.6 : 1.05, 1.42, h), lerp(slim ? -1 : 0, 0, h));
-    eye.x += this.px * 0.5; eye.y += -this.py * 0.25;
+    const look = this.look.set(lerp(slim ? 2.6 : 3.75 + 0.9 * smooth(span(back, 1.25, 1.5)), kx + (tall ? 0.25 : 0.66), h), lerp(slim ? 0.6 : 1.05, 1.42, h), lerp(slim ? -1 : 0, 0, h));
+    eye.x += this.sx * 0.5; eye.y += -this.sy * 0.25;
     for (const b of this.boxes) { const l = b.body.userData.lid as Group | undefined; if (l) { const k = ft >= 0 ? smooth(span(ft, 0.05, 0.45)) * (1 - smooth(span(ft, 0.82, 1.05))) : 0; l.position.y = k * 1.7; l.rotation.z = -k * 0.12; } }
     if (ft >= 0) {
       const b = this.boxes[this.fall?.i ?? i], bx = b.root.position.x, sl = b.slot;

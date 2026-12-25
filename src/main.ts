@@ -157,8 +157,25 @@ const markBeat = (T: number) => {
 /* ------------------------------------------------------------ scroll */
 
 let ctx: gsap.Context | null = null;
+/** the closing words can outgrow a low window (large text, a carried concept): then that section is as tall as they are, and scrolls */
+let b8tall = false;
+const fitB8 = () => {
+  const c = document.querySelector<HTMLElement>('.b8__copy'), v = c?.parentElement;
+  if (!c || !v) return false;
+  const p = getComputedStyle(v), tall = c.offsetHeight + parseFloat(p.paddingTop) + 12 > window.innerHeight;
+  if (tall === b8tall) return false;
+  b8tall = tall; root.classList.toggle('b8-tall', tall); return true;
+};
+// taking the pins down and up, here or on any refresh, moves each section in the document, and whatever had focus in it loses it
+let had: Element | null = null;
+const holdFocus = () => { if (document.activeElement && document.activeElement !== document.body) had = document.activeElement; };
+const giveFocus = () => { if (had instanceof HTMLElement && document.activeElement === document.body) had.focus({ preventScroll: true }); had = null; };
+ScrollTrigger.addEventListener('refreshInit', holdFocus);
+ScrollTrigger.addEventListener('refresh', giveFocus);
 const buildScroll = () => {
+  holdFocus();
   ctx?.revert();
+  fitB8();
   ctx = gsap.context(() => {
     beats.forEach((b, i) => {
       const tl = makeTimeline(i, b.view);
@@ -171,8 +188,8 @@ const buildScroll = () => {
   });
   ScrollTrigger.refresh();
   beats.forEach((b) => { if (b.st) { b.start = b.st.start; b.end = b.st.end; } });
+  giveFocus();
   lenis?.resize();
-  b8tall = !!b8copy && b8copy.offsetHeight > window.innerHeight - 64;
   measured = true;
 };
 
@@ -252,6 +269,22 @@ const library = initLibrary({
   startScroll: () => { root.style.overflow = ''; lenis?.start(); },
   goToStart: () => { goTo(8, true); snap = true; },
   closeMenu: () => closeMenu(),
+  land: (hash) => {
+    const i = beats.findIndex((b) => b.el.id === hash.slice(1));
+    if (i < 0) return null;
+    // after the browser's own jump to the section's edge
+    window.setTimeout(() => { goTo(i, true); }, 0);
+    const h = beats[i].el.querySelector<HTMLElement>('h1, h2');
+    h?.setAttribute('tabindex', '-1');
+    if (!library.isOpen()) h?.focus({ preventScroll: true });
+    // the browser moves focus by itself for a while after an address with a section in it has been typed: hold it at the heading until that is over
+    if (h) {
+      const until = performance.now() + 6000;
+      const hold = () => window.setTimeout(() => { const a = document.activeElement; if (performance.now() > until) h.removeEventListener('blur', hold); else if (!a || a === document.body || a.tagName === 'IFRAME') h.focus({ preventScroll: true }); }, 120);
+      h.addEventListener('blur', hold);
+    }
+    return h;
+  },
 });
 
 /* ------------------------------------------------------------ one loop */
@@ -263,7 +296,7 @@ const footer = document.querySelector<HTMLElement>('.ftr');
 const b8copy = document.querySelector<HTMLElement>('.b8__copy');
 let onPaper = false;
 let showTag = false;
-let b8fade = 1, b8tall = false;
+let b8fade = 1;
 // set while a resize is being absorbed: the route position is held until the pins have been rebuilt
 let holdT: number | null = null;
 gsap.ticker.add((time) => {
@@ -345,6 +378,7 @@ const rebuildKeeping = (keep: number, full: boolean) => {
   else { ScrollTrigger.refresh(); beats.forEach((b) => { if (b.st) { b.start = b.st.start; b.end = b.st.end; } }); lenis?.resize(); }
   jumpTo(tToY(keep));
 };
+if (b8copy) new ResizeObserver(() => { if (measured && !still && holdT === null && fitB8()) rebuildKeeping(yToT(window.scrollY), true); }).observe(b8copy);
 window.addEventListener('resize', () => {
   if (!sizeRaf) sizeRaf = requestAnimationFrame(() => { sizeRaf = 0; sizeWorld(); });
   if (still || !measured) return;

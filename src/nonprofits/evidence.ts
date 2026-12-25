@@ -24,7 +24,7 @@ export const standard: { rule: string; how: string }[] = [
   { rule: 'Dignity first', how: 'No pity pictures. People shown have agreed to it.' },
   { rule: 'Every number has a source', how: 'If I cannot link it, it comes out.' },
   { rule: 'Phones come first', how: 'Phones bring 52% of visits but only 28% of online revenue, so I design for them first.' },
-  { rule: 'Nobody is shut out', how: 'Works by keyboard, at 200% text, and with motion turned off. Text contrast of 4.5 to 1 or better.' },
+  { rule: 'It works for everybody', how: 'Works by keyboard, at 200% text, and with motion turned off. Text contrast of 4.5 to 1 or better.' },
   { rule: 'Fits any name', how: 'Tested with a 4-letter name and a 49-letter name, in three palettes.' },
   { rule: 'You get the final say', how: 'Every revision is included, until it is final.' },
   { rule: 'Measure the giving, not the applause', how: 'Finished gifts and sign-ups count. Time spent looking does not.' },

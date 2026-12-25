@@ -26,16 +26,16 @@ export interface Row {
   frame(): HTMLIFrameElement | null;
 }
 
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '').replace(/[\ud800-\udbff]$/, '');   // never half an emoji
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');   // never half an emoji
 export const cleanPick = (p: unknown): RowPick | null => {
   if (!p || typeof p !== 'object') return null;
   const o = p as Record<string, unknown>;
-  const r = { title: text(o.title, 40), org: text(o.org, 60), kind: text(o.kind, 40), colors: text(o.colors, 40) };
+  const r = { title: text(o.title, 40), org: text(o.org, 90), kind: text(o.kind, 40), colors: text(o.colors, 40) };
   return r.title || r.org ? r : null;
 };
 
 export function makeRow(on: { at(box: string): void; leave(): void; start(p: RowPick | null): void; title(t: string): void }): Row {
-  let host: HTMLElement | null = null, el: HTMLIFrameElement | null = null, up = false, born = 0, hinted = false;
+  let host: HTMLElement | null = null, el: HTMLIFrameElement | null = null, up = false, born = 0, hinted = false, cur = '', inside = '', named = '';
   let waits: (() => void)[] = [], rests: (() => void)[] = [];
   // a frame may not know about the phone's notch: the page around it does
   const probe = document.createElement('i');
@@ -47,9 +47,10 @@ export function makeRow(on: { at(box: string): void; leave(): void; start(p: Row
     if (!el || e.source !== el.contentWindow) return;
     const m = e.data as { hm?: string; box?: unknown; pick?: unknown } | null;
     if (!m || typeof m !== 'object') return;
-    if (m.hm === 'ready') { up = true; edge(); if (host) window.setTimeout(() => { host!.style.background = ''; }, 300); if (el.dataset.box !== undefined) { send({ hm: 'go', box: el.dataset.box }); delete el.dataset.box; } el.classList.add('is-up'); waits.forEach((f) => f()); waits = []; }
+    if (m.hm === 'ready' && up) { edge(); if (inside) { send({ hm: 'go', box: cur }); send({ hm: 'arrive', back: inside }); } }   // its page was reloaded on its own
+    else if (m.hm === 'ready') { up = true; edge(); if (named) send({ hm: 'label', back: named }); if (host) window.setTimeout(() => { host!.style.background = ''; }, 300); if (el.dataset.box !== undefined) { send({ hm: 'go', box: el.dataset.box }); delete el.dataset.box; } el.classList.add('is-up'); waits.forEach((f) => f()); waits = []; }
     else if (m.hm === 'rested') { rests.forEach((f) => f()); rests = []; }
-    else if (m.hm === 'at') on.at(/^[a-z]+$/.test(String(m.box)) ? String(m.box) : '');
+    else if (m.hm === 'at') { cur = /^[a-z]+$/.test(String(m.box)) ? String(m.box) : ''; on.at(cur); }
     else if (m.hm === 'title') on.title(text((m as { title?: unknown }).title, 90));
     else if (m.hm === 'leave') on.leave();
     else if (m.hm === 'start') on.start(cleanPick(m.pick));
@@ -86,6 +87,7 @@ export function makeRow(on: { at(box: string): void; leave(): void; start(p: Row
       }).catch(() => { hinted = false; });
     },
     to: (box) => {
+      cur = box;
       // a page that never came is asked for again, not waited for a second time
       if (el && !up && performance.now() - born > 6000) { el.remove(); el = null; }
       if (el) send({ hm: 'go', box }); else make(box);
@@ -93,11 +95,11 @@ export function makeRow(on: { at(box: string): void; leave(): void; start(p: Row
     },
     ready: () => up,
     whenReady: (ms) => (up ? Promise.resolve() : wait(waits, ms)),
-    label: (back) => send({ hm: 'label', back }),
+    label: (back) => { named = back; send({ hm: 'label', back }); },
     veil: () => send({ hm: 'veil' }),
-    arrive: (back, all) => { send({ hm: 'arrive', back, all }); el?.focus({ preventScroll: true }); },
-    rest: (ms) => { if (!up) return Promise.resolve(); const p = wait(rests, ms); send({ hm: 'rest' }); return p; },
-    end: () => { if (!el) return; const old = el; send({ hm: 'end' }); el = null; up = false; waits = []; rests = []; window.setTimeout(() => old.remove(), 60); },
+    arrive: (back, all) => { inside = back; send({ hm: 'arrive', back, all }); el?.focus({ preventScroll: true }); },
+    rest: (ms) => { inside = cur = ''; if (!up) return Promise.resolve(); const p = wait(rests, ms); send({ hm: 'rest' }); return p; },
+    end: () => { inside = cur = ''; if (!el) return; const old = el; send({ hm: 'end' }); el = null; up = false; waits = []; rests = []; /* its last breath must not take the focus back */ old.inert = true; window.setTimeout(() => old.remove(), 60); },
     frame: () => el,
   };
 }

@@ -71,7 +71,7 @@ function onScroll() {
   if (stage) {
     stage.asleep = paused || past || waiting;
     if (def) { const f = p - Math.floor(p); stage.goal = Math.floor(p) + smooth(clamp((f - 0.2) / 0.6)); }
-    else { stage.shelf.p = show; stage.shelf.still = still.matches || paused || past || waiting; const c = `#${stage.shelf.tint(show).getHexString()}`; doc.style.setProperty('--bg', c); }
+    else { stage.shelf.p = show; stage.shelf.still = still.matches || paused || past || waiting; stage.shelf.hung = waiting; const c = `#${stage.shelf.tint(show).getHexString()}`; doc.style.setProperty('--bg', c); }
     if (!past) stage.e.wake();
   } else if (!def) doc.style.setProperty('--bg', now ? defs[now - 1].shelf.wall : '#BFE8D4');
   if (!def) { row.style.setProperty('--now', String(now)); const s = now ? defs[now - 1].shelf.ink : '#0B2A22'; doc.style.setProperty('--ink', past ? '#0B2A22' : s); }
@@ -87,7 +87,7 @@ let busy = false;
 function build(d: Def) {
   def = d; fontFor(d); const next = defs[(defs.indexOf(d) + 1) % defs.length];
   wrap.className = 'w'; wrap.innerHTML = html(d, next, choice(d), d.slug === 'strings'); home.hidden = true; wrap.hidden = false;
-  bar.innerHTML = `<button type="button" data-home>All boxes</button><nav aria-label="This concept"><button type="button" data-fit>Make it yours</button><button type="button" class="give" data-to="4">Give</button></nav>`; $('nav', bar).append(hold); skip.href = '#give'; skip.textContent = 'Skip to the giving form';
+  bar.innerHTML = `<button type="button" data-home>All concepts</button><nav aria-label="This concept"><button type="button" data-fit>Make it yours</button><button type="button" class="give" data-to="4">Give</button></nav>`; $('nav', bar).append(hold); skip.href = '#give'; skip.textContent = 'Skip to the giving form';
   fill(wrap, d, choice(d)); $<HTMLInputElement>('#fname').value = name; host.title(`${d.title}, a nonprofit website concept by Hudmeta`); last = -1;
 }
 async function open(d: Def, push = true, coin = true) {
@@ -130,7 +130,7 @@ function fade(to: number, ms = to ? 260 : 420) { if (still.matches || document.h
 
 /* ---- taps and keys ---- */
 let lastPick: host.Pick | null = null;
-const taken = (d: Def): host.Pick => { const c = choice(d); return { title: d.title, org: name.trim(), kind: c.cause ? d.causes[c.cause].kind : '', colors: c.pal ? d.palettes[c.pal].name : '' }; };
+const taken = (d: Def): host.Pick => { const c = choice(d); return { title: d.title, org: name.trim(), kind: c.cause || name.trim() ? d.causes[c.cause].kind : '', colors: c.pal || name.trim() ? d.palettes[c.pal].name : '' }; };
 const pics = () => $$<HTMLImageElement>('img[data-src]', all).forEach(i => { i.src = new URL(i.dataset.src!, document.baseURI).href; i.removeAttribute('data-src'); });
 hold.addEventListener('click', () => { paused = !paused; hold.setAttribute('aria-pressed', String(paused)); onScroll(); });
 let snd: { on: boolean; toggle(): boolean; pluck(i: number, n: number): void; strum(): void; stop(): void } | null = null;
@@ -156,13 +156,13 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape' || all.open) return;
   // in a field, Escape puts the field down first; what was typed stays
-  const a = document.activeElement; if (a instanceof HTMLInputElement && a.type === 'text') { a.blur(); return; }
+  const a = document.activeElement; if (a instanceof HTMLInputElement && a.type === 'text') { a.blur(); a.closest<HTMLElement>('#fitter')?.focus({ preventScroll: true }); return; }
   const f = document.querySelector<HTMLDialogElement>('#fitter'); if (f?.open) { f.close(); (fitBy?.isConnected ? fitBy : $('[data-fit]', bar)).focus({ preventScroll: true }); } else if (host.inside && !busy) { if (def) void leave(); else host.tell({ hm: 'leave' }); } });
 all.addEventListener('click', e => { if (e.target === all) all.close(); });
 const SAMPLE = 'Sample form. No money is taken.';
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target as HTMLFormElement;
-  if (f.matches('.namer')) { name = $<HTMLInputElement>('#n0').value.trim(); toY(at(1), true); menu(); const now = $('#all-say'); now.textContent = ''; if (name) setTimeout(() => { now.textContent = `${name} is now on every box.`; }, 150); return; }
+  if (f.matches('.namer')) { name = $<HTMLInputElement>('#n0').value.trim(); save(); toY(at(1), true); menu(); const now = $('#all-say'); now.textContent = ''; if (name) setTimeout(() => { now.textContent = `${name} is now on every box.`; }, 150); return; }
   const own = $<HTMLInputElement>('#own', f), raw = own.value.trim().replace(/[$,\s]/g, ''), amt = raw ? (/^\d+(\.\d{1,2})?$/.test(raw) ? +raw : NaN) : +(f.querySelector<HTMLInputElement>('[name=amount]:checked')?.value ?? NaN), err = $('.err', f), th = $('[data-thanks]', f);
   own.removeAttribute('aria-invalid'); own.removeAttribute('aria-describedby'); th.textContent = SAMPLE;
   if (!(amt >= 1) || amt > 100000) { err.textContent = raw ? 'Type an amount from 1 to 100000.' : 'Pick an amount, or type your own.'; if (raw) { own.setAttribute('aria-invalid', 'true'); own.setAttribute('aria-describedby', 'gerr'); own.focus(); } else $('[name=amount]', f).focus(); return; }
@@ -175,6 +175,7 @@ document.addEventListener('input', e => {
   else if (i.name === 'amount') $<HTMLInputElement>('#own', wrap).value = '';
   else if (i.name === 'cause') { c.cause = +i.value; fill(wrap, def, c, stage?.s.acts ?? bare); stage?.world?.cause(c.cause); measure(); }
   else if (i.name === 'pal') { c.pal = +i.value; fill(wrap, def, c, stage?.s.acts ?? bare); stage?.world?.paint(def.palettes[c.pal]); stage?.e.wake(); }
+  if (i.closest('#fitter')) save();
 }); let re = 0;
 // a faded chapter that gets keyboard focus comes back into view
 document.addEventListener('focusin', e => { if (!track || track.flow || busy) return; const c = (e.target as Element).closest<HTMLElement>('.stop,.ch'); if (!c) return; const i = +c.dataset.i!; if (Math.abs(place() - i) > 0.3 && (e.target as Element).matches(':focus-visible')) toY(at(i)); });
@@ -187,7 +188,7 @@ let down: { x: number; y: number; id: number; moved: boolean } | null = null;
 const ndc = (e: PointerEvent): [number, number] => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / stage!.e.H * 2];
 const overBox = (e: PointerEvent) => { if (p < 0.6 || Math.abs(p - Math.round(p)) > 0.35 || scrollY > at(8) + 4) return false; const f = clear(p); return e.clientX > f.x + f.w * 0.16 && e.clientX < f.x + f.w * 0.9 && e.clientY > f.y + f.h * 0.08 && e.clientY < f.y + f.h * 0.95; };
 const onPic = (e: PointerEvent) => !(e.target as Element).closest('button,a,input,form,dialog,label,summary,.after,.ev,.std,.fit,.hire,.foot,.bar');
-addEventListener('pointermove', e => { if (!stage || dead) return; const [x, y] = ndc(e); if (e.pointerType === 'mouse' || down) { stage.tx = x; stage.ty = y; stage.shelf.px = still.matches ? 0 : x; stage.shelf.py = still.matches ? 0 : y; if (!def && e.pointerType === 'mouse') row.style.cursor = overBox(e) ? 'pointer' : ''; if (!still.matches && scrollY < track.marks[track.marks.length - 1] + H) stage.e.wake(); }
+addEventListener('pointermove', e => { if (!stage || dead || waiting) return; const [x, y] = ndc(e); if (e.pointerType === 'mouse' || down) { stage.tx = x; stage.ty = y; stage.shelf.px = still.matches ? 0 : x; stage.shelf.py = still.matches ? 0 : y; if (!def && e.pointerType === 'mouse') row.style.cursor = overBox(e) ? 'pointer' : ''; if (!still.matches && scrollY < track.marks[track.marks.length - 1] + H) stage.e.wake(); }
   if (def && Math.abs(p - 2) < 0.45) { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true; const flat = !down || e.pointerType === 'mouse' || Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y); const strum = def.slug === 'strings' && e.pointerType === 'mouse' && onPic(e); if (((down?.moved && flat) || strum) && stage.touch(x, y, true)) count(); } });
 addEventListener('pointerdown', e => { if (onPic(e)) down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; });
 addEventListener('pointerup', e => { const d = down; down = null; if (!d || d.moved || !stage || dead || !onPic(e)) return; const [x, y] = ndc(e);
@@ -204,10 +205,19 @@ measure(); void document.fonts.ready.then(measure);
 /** still pictures in place of the 3D, only fetched when the 3D cannot run */
 function stills() { if (!dead) { $$('.still').forEach(i => i.remove()); return; } const own = def?.slug ?? 'home'; track.items.forEach((el, i) => { if ($$('.still', el).length) return; const im = new Image(); im.className = 'still'; im.alt = ''; im.loading = 'lazy'; im.width = im.height = 720; im.src = new URL(`stills/${own}-${i}.webp`, document.baseURI).href; el.prepend(im); }); }
 function noPicture() { dead = true; doc.classList.remove('ready'); doc.classList.add('dead'); measure(); }
+/** what the visitor typed and chose, kept for as long as the tab is open: this page is taken down every time they step out of it */
+const save = () => { try { sessionStorage.setItem('hudmeta-fit', JSON.stringify({ name, pick })); } catch { /* private window */ } };
+const recall = () => { try {
+  const k = JSON.parse(sessionStorage.getItem('hudmeta-fit') ?? 'null') as { name?: unknown; pick?: Record<string, Choice> } | null; if (!k) return;
+  if (typeof k.name === 'string') name = k.name.slice(0, 90);
+  for (const d of defs) { const c = k.pick?.[d.slug], ok = (v: unknown, n: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n; if (c && ok(c.cause, d.causes.length) && ok(c.pal, d.palettes.length)) pick[d.slug] = { name, cause: c.cause, pal: c.pal }; }
+  $<HTMLInputElement>('#n0').value = name;
+} catch { /* nothing kept */ } };
 const start = async () => {
+  recall();
   const d0 = bySlug(host.at().slice(1)), sec = !d0 && host.at().length > 1 && document.getElementById(host.at().slice(1));
   if (d0) { build(d0); measure(); } // the words first, the picture when it comes
-  let back = 0; if (!host.inside) try { const k = JSON.parse(sessionStorage.getItem('hudmeta-nonprofits') ?? 'null'); if (k && k.h === host.at() && k.w === innerWidth) { back = k.y; name = k.n || name; $<HTMLInputElement>('#n0').value = name; if (d0) fill(wrap, d0, choice(d0)); } } catch { /* no memory, start at the top */ }
+  let back = 0; if (!host.inside) try { const k = JSON.parse(sessionStorage.getItem('hudmeta-nonprofits') ?? 'null'); if (k && k.h === host.at() && k.w === innerWidth) { back = k.y; } } catch { /* no memory, start at the top */ }
   if (back) { scrollTo(0, back); onScroll(); } else if (sec && sec !== row) scrollTo(0, sec.getBoundingClientRect().top + scrollY);
   try {
     const [{ Stage }] = await Promise.all([import('./scene'), document.fonts.load('40px "Bowlby One"').catch(() => {})]);
@@ -222,7 +232,7 @@ const start = async () => {
 host.listen(async m => {
   if (m.hm === 'edge') { m.at.forEach((v, i) => v > 0 ? doc.style.setProperty('--s' + 'trbl'[i], `${v}px`) : doc.style.removeProperty('--s' + 'trbl'[i])); measure(); }
   else if (m.hm === 'label') { backTo = m.back; label(); }
-  else if (m.hm === 'veil') { if (def || scrollY > 4) { waiting = true; veil.style.setProperty('--veil', HERO); void fade(1, 180); } }
+  else if (m.hm === 'veil') { waiting = true; onScroll(); stage?.e.wake(); if (def || scrollY > 4) { veil.style.setProperty('--veil', HERO); void fade(1, 180); } }
   else if (m.hm === 'arrive') {
     waiting = false; backTo = m.back; label(); doc.classList.add('in'); onScroll();
     if (def) $('h1', wrap).focus({ preventScroll: true });
@@ -233,13 +243,13 @@ host.listen(async m => {
   else if (m.hm === 'rest') {
     // the way out shows the opening of this page again, whatever the visitor was looking at
     while (busy) await new Promise(r => setTimeout(r, 60));
-    if (all.open) all.close(); host.moved(''); const far = !!def || scrollY > 4; waiting = true;
+    if (all.open) all.close(); host.moved(''); const far = !!def || scrollY > 4; waiting = true; onScroll(); stage?.e.wake();
     // one wash of the frame's own colour; the page goes back to its opening under it, and the picture comes up as the visitor steps back
     if (far) { veil.style.setProperty('--veil', HERO); await fade(1, 200); if (def) await leave(false); lenis?.resize(); scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true, force: true }); onScroll(); stage?.e.wake(); await frame(); await frame(); }
     onScroll(); doc.classList.remove('in'); host.tell({ hm: 'rested' }); if (far) void fade(0, 420);
   } else if (m.hm === 'end') { stage?.e.renderer.forceContextLoss(); }
 });
-addEventListener('pagehide', () => { try { sessionStorage.setItem('hudmeta-nonprofits', JSON.stringify({ h: host.at(), w: innerWidth, y: scrollY, n: name })); } catch { /* private window */ } });
+addEventListener('pagehide', () => { try { sessionStorage.setItem('hudmeta-nonprofits', JSON.stringify({ h: host.at(), w: innerWidth, y: scrollY })); } catch { /* private window */ } });
 requestAnimationFrame(() => setTimeout(start, 30));
 // a new version of the page reloads it: keep the name and choices the visitor made
 type Hot = { snapshot(f: () => unknown): void; ready?(f: (d: { name?: string; pick?: Record<string, Choice> }) => void): void }; const hot = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;

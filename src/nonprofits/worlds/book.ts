@@ -113,7 +113,7 @@ export function make(c: Ctx): World {
       }
       // camera
       const a = camera.aspect || 1, need = Math.max(4.9 / Math.max(1, a), 3.3) / 0.573; DI[8] = Math.max(need, a > 1.5 ? 0 : 7.7); const az = (rail(p, AZ) + s.px * 3.2) * DEG, el = (rail(p, EL) + s.py * 2) * DEG, wide = camera.view && camera.view.width > camera.view.height ? smooth(clamp(1 - Math.abs(p - 3))) : 0, d = rail(p, DI) * (1 + 0.24 * wide);
-      aim.set(rail(p, TX) + 0.24 * wide, rail(p, TY), rail(p, TZ)); if (camera.view && camera.view.height > camera.view.width) aim.y -= 0.2 * smooth(clamp(1 - p)) + 0.12 * smooth(clamp(p - 3)); eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(aim); camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(aim); camera.updateMatrixWorld();
+      aim.set(rail(p, TX) + 0.24 * wide, rail(p, TY), rail(p, TZ)); if (camera.view && camera.view.height > camera.view.width) aim.y -= 0.2 * smooth(clamp(1 - p)) + 0.3 * smooth(clamp(p - 3)); eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(aim); camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(aim); camera.updateMatrixWorld();
     },
     touch: (_x, _y, drag) => !drag,
     dispose() { sweep(scene); cards.mesh.dispose(); sheet.dispose(); coverT.dispose(); foilT.dispose(); pageT.dispose(); },
