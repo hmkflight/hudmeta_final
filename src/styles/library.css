@@ -590,3 +590,5 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .gl .si-s:nth-child(n+2) .si-l { background: var(--k); color: #fff; padding: 8px 14px 10px !important; min-height: 0; text-wrap: balance; }
 }
 @media (min-aspect-ratio: 6/5) and (max-height: 380px) { .gl .lib__item .body, .ki-4 .ki-p { display: none; } }
+@media (min-aspect-ratio: 6/5) and (max-height: 380px) { .gl .lib__name { margin-bottom: var(--s2); } .gl .lib__where { visibility: hidden; } }
+@media (max-width: 379px) { .br-nav a { font-size: 14px; } }

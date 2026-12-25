@@ -172,6 +172,7 @@ const holdFocus = () => { if (document.activeElement && document.activeElement !
 const giveFocus = () => { if (had instanceof HTMLElement && document.activeElement === document.body) had.focus({ preventScroll: true }); had = null; };
 ScrollTrigger.addEventListener('refreshInit', holdFocus);
 ScrollTrigger.addEventListener('refresh', giveFocus);
+const setHeights = () => { beats.forEach((b, i) => { b.el.style.height = `${b.view.offsetHeight + Math.round(window.innerHeight * PIN[i])}px`; }); };
 const buildScroll = () => {
   holdFocus();
   ctx?.revert();
@@ -181,7 +182,7 @@ const buildScroll = () => {
       const tl = makeTimeline(i, b.view);
       // each section is a tall block with a view that sticks to the top of the window (main.css). The browser holds it in place itself: held by
       // script instead, it slid away and snapped back whenever a phone scrolled faster than the page could answer.
-      b.el.style.height = `${b.view.offsetHeight + Math.round(window.innerHeight * PIN[i])}px`;
+      if (i === 0) setHeights();
       b.st = ScrollTrigger.create({
         trigger: b.el, start: 'top top', end: () => '+=' + Math.round(window.innerHeight * PIN[i]),
         scrub: capture ? true : 0.25, animation: tl, invalidateOnRefresh: true,
@@ -254,6 +255,11 @@ async function bootWorld(): Promise<void> {
     world = null;
     root.classList.remove('motion', 'gl');
     root.classList.add('still', 'no-gl');
+    // the sections go back to their own height, one under the other
+    ctx?.revert(); ctx = null;
+    beats.forEach((b) => { b.el.style.height = ''; });
+    beats.forEach((b) => { b.st = undefined; b.start = b.end = b.el.offsetTop; });
+    lenis?.resize();
   }
 }
 
@@ -316,7 +322,7 @@ gsap.ticker.add((time) => {
   markBeat(Tsmooth);
   if (footer) { const paper = footer.getBoundingClientRect().top < 48; if (paper !== onPaper) { onPaper = paper; root.classList.toggle('on-paper', paper); } }
   // the sample carries its own chip; the fixed line steps in only while the sample is big on screen and that chip cannot be read
-  const tag = !!world?.ready && Tsmooth > 1.9 && world.sampleShare > 0.24 && world.chipPx < (showTag ? 92 : 82);   // two limits, so a swaying model never makes it blink
+  const tag = !!world?.ready && Tsmooth > 1.9 && world.sampleShare > 0.24 && world.chipPx < (showTag ? 92 : 82) && !(innerWidth < innerHeight && Math.abs(Tsmooth - 4.36) < 0.3);   // two limits, so a swaying model never makes it blink
   if (tag !== showTag) { showTag = tag; root.classList.toggle('show-tag', tag); }
   // the closing copy clears before it would pass under the header on the way to the footer
   if (b8copy && measured && !still) {
@@ -378,7 +384,7 @@ let lastH = window.innerHeight;
 const coarse = window.matchMedia('(pointer: coarse)').matches;
 const rebuildKeeping = (keep: number, full: boolean) => {
   if (full) buildScroll();
-  else { ScrollTrigger.refresh(); beats.forEach((b) => { if (b.st) { b.start = b.st.start; b.end = b.st.end; } }); lenis?.resize(); }
+  else { setHeights(); ScrollTrigger.refresh(); beats.forEach((b) => { if (b.st) { b.start = b.st.start; b.end = b.st.end; } }); lenis?.resize(); }
   jumpTo(tToY(keep));
 };
 if (b8copy) new ResizeObserver(() => { if (measured && !still && holdT === null && fitB8()) rebuildKeeping(yToT(window.scrollY), true); }).observe(b8copy);

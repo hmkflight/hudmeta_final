@@ -293,7 +293,7 @@ export function initLibrary(d: LibraryDeps): Library {
     arrange();
     focus(i, true);
     if (!/^#(library|nonprofits)/.test(location.hash)) prevHash = location.hash;
-    if (cameFrom === 'library') { roomAt = depth() + 1; pushHash('#library'); roomAt = depth(); } else pushHash('#nonprofits');
+    if (quiet) { /* the address is already right, and fromHash knows where the room stands */ } else if (cameFrom === 'library') { roomAt = depth() + 1; pushHash('#library'); roomAt = depth(); } else pushHash('#nonprofits');
     tl?.kill(); doorT?.kill();
     makeRoom();
     if (instant || calm() || !d.world()) setDoor(1);

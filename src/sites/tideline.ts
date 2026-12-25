@@ -411,7 +411,7 @@ export const site: Site = {
         ins.forEach((n) => { n.style.transform = `translate3d(0,${-k.y}px,0)`; });
         const wet = (n: HTMLElement) => { const b = n.offsetTop + n.offsetHeight / 2 + (n.parentElement === nav ? nav.offsetTop - nav.offsetHeight / 2 : 0); return (0.5 - line * 0.5) * k.vh < b; };
         word.classList.toggle('wet', wet(word));
-        const gone = A < 1.2 && !still ? ss(0.42, 0.5, k.p) * (1 - ss(0.88, 0.96, k.p)) : 0; // on a phone the words pass through this corner
+        const gone = A < 1.2 && !still ? ss(0.34, 0.38, k.p) * (1 - ss(0.88, 0.96, k.p)) : 0; // on a phone the words pass through this corner
         word.style.opacity = gone ? (1 - gone).toFixed(3) : ''; word.style.pointerEvents = gone > 0.5 ? 'none' : '';
         // the scale also crosses the open sea above the line, which is as dark as what is under it
         const sea0 = 0.355 * k.vh;

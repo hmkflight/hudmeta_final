@@ -56,7 +56,7 @@ function place() { const m = track.marks, y = scrollY; let i = 0; while (i < m.l
 function clear(q: number): Rect {
   const n = track.items.length, top = track.bar, one = (i: number): Rect => {
     const vh = innerHeight;
-    if (track.flow && tall) return { x: 0, y: top, w: W, h: Math.max(110, vh * 0.42 - 8) };
+    if (track.flow && tall) return { x: 0, y: top, w: W, h: Math.max(110, vh * (vh <= 600 && W < vh * 0.95 ? 0.37 : 0.42) - 8) };
     if (!def && i === 0 && !track.flow && !(H < 500 && !tall)) { const y = tall ? track.head + 14 : Math.min(track.head * 0.86, H * 0.36), e = tall ? track.mid - 6 : H; return { x: 0, y, w: W, h: Math.max(110, e - y) }; }
     if (tall) {
       // a low phone window can leave no room above the words (the giving form): the picture then moves up out of sight instead of standing in them

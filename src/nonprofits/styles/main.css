@@ -151,7 +151,7 @@ dialog{border:0;padding:0;color:#0B2A22;background:#fff}
 .after .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 7%}
 .after h2{font-size:clamp(1.6rem,3vw,2.7rem)}.after p{margin-top:.8rem;max-width:33em}
 .after .next{grid-column:1/-1;border-top:3px solid;padding-top:36px;display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center;justify-content:space-between}
-.flow .stop,.w .flow .ch{padding:calc(var(--top) + 42svh) var(--pad) 32px}
+.flow .stop,.w .flow .ch{padding:calc(var(--top) + var(--pic)) var(--pad) 32px}
 /* wide but short: words keep to the left, the picture to the right */
 @media (min-aspect-ratio:95/100) and (min-width:560px){.flow .stop,.w .flow .ch{width:47%;padding:calc(var(--top) + 8px) 0 24px var(--pad);justify-content:center}.w .flow .ch .form{width:100%}
 .js .row:not(.flow) .hero h1{max-width:15em}}
@@ -217,6 +217,8 @@ dialog{border:0;padding:0;color:#0B2A22;background:#fff}
 /* phones held sideways */
 @media (max-height:360px) and (orientation:landscape){.js .row .hero h1{font-size:1.6rem!important}}
 @media (max-height:500px) and (orientation:landscape){.w .flow .ch{position:relative}.ready .w .flow .ch::before{content:"";position:absolute;z-index:-1;inset:0 -12% 0 0;background:linear-gradient(90deg,var(--sky,var(--bg)) 80%,#0000);pointer-events:none}
-#fitter{inset:58px 8px 8px auto;width:min(400px,54vw);max-height:none;border-radius:22px}#fitter .org{display:none}}
+#fitter{inset:58px 8px 8px auto;width:min(400px,54vw);max-height:calc(100dvh - 66px);border-radius:22px}#fitter .org{display:none}}
 @media (max-width:760px){.pile .coin{margin-top:20px}.src a{padding:11px 0}#bar a,#bar button{min-width:44px;justify-content:center}}
 @media (pointer:coarse){html:has(#all[open]){overflow:hidden}}
+@media (max-height:360px) and (orientation:landscape){.js .row .hero .go{flex-wrap:nowrap;gap:14px}}
+:root{--pic:42svh}@media (max-height:600px) and (max-aspect-ratio:95/100){:root{--pic:37svh}}

@@ -537,3 +537,14 @@ main { position: relative; z-index: 10; }
   .on-paper .hdr::before { display: none; }
   .on-paper .hdr { background: linear-gradient(var(--chalk) 70%, transparent); }
 }
+/* the menu opened over the cream footer: the header belongs to the menu */
+html:has(.menu.is-open) .hdr { color: var(--chalk) !important; background: none !important; }
+html:has(.menu.is-open) .mark__svg { fill: var(--chalk) !important; }
+html:has(.menu.is-open) .menu-btn__bars i { background: var(--chalk) !important; }
+.menu__nav a.menu__start { flex-direction: row-reverse; justify-content: flex-end; align-items: center; }
+@media (max-aspect-ratio: 21/20) and (max-height: 760px) {
+  .b8:has(.style-line:not([hidden])) .b8__act { flex-wrap: nowrap; gap: var(--s2); }
+  .b8:has(.style-line:not([hidden])) .b8__act .btn { padding: 0 var(--s3); letter-spacing: .04em; }
+  .stage__ui { bottom: -28px; }
+}
+@media (min-aspect-ratio: 21/20) and (max-height: 480px) { .b8__act .btn { background-color: color-mix(in srgb, var(--night) 78%, transparent); } }

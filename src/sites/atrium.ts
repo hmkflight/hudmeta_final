@@ -321,7 +321,8 @@ export const site: Site = {
           v.style.pointerEvents = o < 0.5 ? 'none' : '';
         });
         const n = ss(0.72, 1, a);
-        nav.style.opacity = word.style.opacity = n.toFixed(3);
+        nav.style.opacity = n.toFixed(3);
+        word.style.opacity = (n * (k.vw / k.vh < 1.2 && !still ? 1 - ss(0.02, 0.08, k.p) : 1)).toFixed(3);   // on a phone the words pass through this corner
         sunUi.style.opacity = (n * k.inside * (1 - ss(0.88, 0.96, k.p))).toFixed(3);
         const [d] = DAY(k.p);
         ray.setAttribute('transform', `translate(1.2 -4) rotate(${(-90 + ((d[0] + sun * 0.9) * 180) / Math.PI * -1).toFixed(1)})`);
