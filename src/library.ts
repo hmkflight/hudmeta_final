@@ -200,6 +200,24 @@ export function initLibrary(d: LibraryDeps): Library {
   };
   let rowTimer = 0;
 
+  /** on a tall window the words have a height of their own, and the frame stands in what they leave */
+  const makeRoom = () => {
+    const w = d.world(), name = items[index].querySelector<HTMLElement>('.lib__name');
+    if (!w || !isOpen() || !name || innerWidth / innerHeight >= 1.2) return;
+    const H = w.size[1] || innerHeight, top = ui.getBoundingClientRect().bottom - parseFloat(getComputedStyle(ui).paddingBottom);
+    // measured on all seven and the tallest used, so the frame does not move from one to the next
+    const words = Math.max(...items.map((it) => {
+      const was = it.style.cssText, on = it.classList.contains('is-focus');
+      if (!on) it.style.cssText = 'display:flex;flex-direction:column;visibility:hidden;position:absolute;left:0;right:0';
+      const kids = ([...it.children] as HTMLElement[]).filter((k) => k.offsetHeight), first = kids[0], last = kids[kids.length - 1];
+      const h = first ? last.offsetTop + last.offsetHeight - first.offsetTop : 0;
+      it.style.cssText = was;
+      return h;
+    }));
+    const foot = q('.lib__foot').offsetHeight, pad = parseFloat(getComputedStyle(items[index]).paddingBottom);
+    w.room.between = [q('.lib__bar').offsetHeight / H, (top - foot - pad - words) / H];
+  };
+
   const applyPick = () => {
     items.forEach((it, k) => {
       const b = it.querySelector<HTMLButtonElement>('.lib__pick');
@@ -275,6 +293,7 @@ export function initLibrary(d: LibraryDeps): Library {
     if (!/^#(library|nonprofits)/.test(location.hash)) prevHash = location.hash;
     if (cameFrom === 'library' || instant) setHash('#library'); else pushHash('#nonprofits');
     tl?.kill(); doorT?.kill();
+    makeRoom();
     if (instant || calm() || !d.world()) setDoor(1);
     else doorT = gsap.to(door, { v: 1, duration: cameFrom === 'page' ? 1.55 : 1.9, ease: 'power2.inOut', onUpdate: () => setDoor(door.v) });
     // the heading is the dialog's name; where it has no box (narrow screens) the way out takes focus instead
@@ -648,6 +667,8 @@ export function initLibrary(d: LibraryDeps): Library {
     if (e.key === 'ArrowRight') focus(index + 1);
     else if (e.key === 'ArrowLeft') focus(index - 1);
   });
+  window.addEventListener('resize', () => { window.setTimeout(makeRoom, 60); });
+  void document.fonts.ready.then(makeRoom);
   // the row's files are fetched when somebody reaches for it, not before: most visitors never will
   for (const ev of ['pointerover', 'focusin', 'touchstart'] as const) document.addEventListener(ev, (e) => { if ((e.target as Element).closest?.('a[data-row]')) row.hint(); }, { passive: true });
   // a wheel turned over a site's fixed navigation or the bar still scrolls the site
@@ -717,7 +738,7 @@ export function initLibrary(d: LibraryDeps): Library {
   return {
     setDoor, open, close, focus, enter, leave, hop: hopTo, pick, isOpen, fromHash, covers,
     tick: (dt, time) => { tick(dt, time); },
-    worldReady: () => { if (isOpen()) { setDoor(1); d.world()?.room.focus(index, true); warm(index, 0); } },
+    worldReady: () => { if (isOpen()) { makeRoom(); setDoor(1); d.world()?.room.focus(index, true); warm(index, 0); } },
     probe: (o) => {
       tl?.kill();
       if (o.t !== undefined) forced.t = o.t;

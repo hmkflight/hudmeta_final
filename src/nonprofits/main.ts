@@ -23,7 +23,7 @@ const choice = (d: Def) => { const c = pick[d.slug] ??= { name, cause: 0, pal: 0
 const fonts = new Set<string>(); const fontFor = (d?: Def) => { if (d && !fonts.has(d.slug)) { fonts.add(d.slug); void d.font.css().then(() => document.fonts.ready).then(measure); } };
 
 /* ---- where things are ---- */
-type Track = { el: HTMLElement; items: HTMLElement[]; marks: number[]; tops: number[]; bots: number[]; flow: boolean; mid: number; head: number };
+type Track = { el: HTMLElement; items: HTMLElement[]; marks: number[]; tops: number[]; bots: number[]; flow: boolean; mid: number; head: number; bar: number };
 let track: Track; let W = 0, H = 0, tall = false;
 function read(el: HTMLElement, items: HTMLElement[]): Track {
   el.classList.remove('flow'); for (const i of items) i.style.transform = ''; H = $('.stage', el).getBoundingClientRect().height || innerHeight; W = doc.clientWidth; tall = W < H * 0.95 || W < 560;
@@ -33,7 +33,8 @@ function read(el: HTMLElement, items: HTMLElement[]): Track {
   el.classList.toggle('flow', flow); const mid = items[0].children.length > 1 ? items[0].children[1].getBoundingClientRect().top - base : H;
   const y0 = el.getBoundingClientRect().top + scrollY;
   const marks = flow ? items.map(i => i.getBoundingClientRect().top + scrollY) : items.map((_, i) => y0 + i * (el.offsetHeight - H) / (items.length - 1));
-  return { el, items, marks, tops: b.map(r => r.top - base), bots: b.map(r => r.bottom - base), flow, mid, head: items[0].children[0].getBoundingClientRect().bottom - base };
+  if (tall && def) items.forEach(i => i.style.setProperty('--tt', `${(inner(i).top - i.getBoundingClientRect().top).toFixed(1)}px`));
+  return { el, items, marks, bar: hd, tops: b.map(r => r.top - base), bots: b.map(r => r.bottom - base), flow, mid, head: items[0].children[0].getBoundingClientRect().bottom - base };
 }
 function measure() {
   const keep = held ?? (track ? spot() : null), was = track?.el; held = null;
@@ -51,11 +52,15 @@ function place() { const m = track.marks, y = scrollY; let i = 0; while (i < m.l
 
 /** the part of the window the words leave free, at chapter q */
 function clear(q: number): Rect {
-  const n = track.items.length, top = 64, one = (i: number): Rect => {
+  const n = track.items.length, top = track.bar, one = (i: number): Rect => {
     const vh = innerHeight;
     if (track.flow && tall) return { x: 0, y: top, w: W, h: Math.max(110, vh * 0.42 - 8) };
     if (!def && i === 0 && !track.flow && !(H < 500 && !tall)) { const y = tall ? track.head + 14 : Math.min(track.head * 0.86, H * 0.36), e = tall ? track.mid - 6 : H; return { x: 0, y, w: W, h: Math.max(110, e - y) }; }
-    if (tall) return { x: 0, y: top, w: W, h: Math.max(110, track.tops[i] - top - 14) };
+    if (tall) {
+      // a low phone window can leave no room above the words (the giving form): the picture then moves up out of sight instead of standing in them
+      const room = track.tops[i] - top - 14; if (room < 92) return { x: 0, y: -260, w: W, h: 160 };
+      return { x: 0, y: top, w: W, h: room };
+    }
     const w = W * 0.5, left = def && !track.flow ? def.sides[i] === 'left' : true; return { x: left ? W - w : 0, y: top, w, h: (track.flow ? vh : H) - top - 16 };
   };
   const i = clamp(Math.floor(q), 0, n - 2), f = smooth(clamp((q - i - 0.1) / 0.8)), a = one(i), b = one(i + 1);
@@ -150,7 +155,7 @@ document.addEventListener('click', async e => {
   else if (b.id === 'skip' && def) { e.preventDefault(); toY(at(4), true); onScroll(); $('[name=amount]', wrap).focus({ preventScroll: true }); }
   else if (b instanceof HTMLAnchorElement && b.getAttribute('href')?.startsWith('#')) { e.preventDefault(); const h = b.getAttribute('href')!, t = $(h); if (!host.inside) { host.note({ y: scrollY }); host.push(h); } toY(t.getBoundingClientRect().top + scrollY, b.id === 'skip'); t.tabIndex = -1; t.focus({ preventScroll: true }); }
   else if ('to' in d) toY(at(+d.to!)); else if ('act' in d) act();
-  else if ('fit' in d) { fitBy = b; const f = $<HTMLDialogElement>('#fitter'); f.classList.toggle('at-left', !tall && def!.sides[Math.round(p)] === 'right'); f.open ? f.close() : f.show(); if (f.open) $('#fname').focus({ preventScroll: true }); }
+  else if ('fit' in d) { fitBy = b; const f = $<HTMLDialogElement>('#fitter'); f.classList.toggle('at-left', !tall && def!.sides[Math.round(p)] === 'right'); f.open ? f.close() : f.show(); if (f.open) (touchy.matches ? f : $('#fname')).focus({ preventScroll: true }); }   // on a phone the keyboard waits until the field is tapped
   else if ('fitclose' in d) { $<HTMLDialogElement>('#fitter').close(); (fitBy?.isConnected ? fitBy : $('[data-fit]', bar)).focus({ preventScroll: true }); }
   else if ('sound' in d) { snd ??= (await import('./worlds/strings-sound')).sound; const on = snd.toggle(); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Turn sound off' : 'Turn sound on'; }
 });
@@ -198,7 +203,11 @@ addEventListener('pointercancel', () => { down = null; });
 
 /* ---- start ---- */
 addEventListener('scroll', onScroll, { passive: true });
-let rz = 0; new ResizeObserver(() => { clearTimeout(rz); rz = window.setTimeout(measure, 120); }).observe(doc); addEventListener('resize', () => { held ??= lastSpot; clearTimeout(rz); rz = window.setTimeout(measure, 120); });
+let rz = 0, lastW = innerWidth, lastH = innerHeight, docH = 0; new ResizeObserver(() => { if (doc.offsetHeight === docH && innerWidth === lastW) return; docH = doc.offsetHeight; clearTimeout(rz); rz = window.setTimeout(measure, 120); }).observe(doc); addEventListener('resize', () => {
+  // on a phone the address bar and the keyboard change the height only: the page stays where it is through both
+  const dh = Math.abs(innerHeight - lastH); if (touchy.matches && innerWidth === lastW && (dh < 140 || (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'text'))) return;
+  lastW = innerWidth; lastH = innerHeight; held ??= lastSpot; clearTimeout(rz); rz = window.setTimeout(measure, 120);
+});
 still.addEventListener('change', () => { measure(); });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 measure(); void document.fonts.ready.then(measure);
@@ -222,7 +231,7 @@ const start = async () => {
   try {
     const [{ Stage }] = await Promise.all([import('./scene'), document.fonts.load('40px "Bowlby One"').catch(() => {})]);
     stage = await Stage.make($<HTMLCanvasElement>('#stage'), () => clear(p)); stage.clearWorld = clear; stage.e.size();
-    stage.e.onlost = noPicture; stage.e.onback = () => { if (broken) return; dead = false; doc.classList.remove('dead'); doc.classList.add('ready'); stage!.relight(); if (def && stage!.def !== def) void picture(def); measure(); };
+    stage.e.onground = c => doc.style.setProperty('--sky', c); stage.e.onlost = noPicture; stage.e.onback = () => { if (broken) return; dead = false; doc.classList.remove('dead'); doc.classList.add('ready'); stage!.relight(); if (def && stage!.def !== def) void picture(def); measure(); };
     onScroll(); if (def) void picture(def); else { stage.shelf.hop(!waiting && !still.matches && p < 0.05); stage.e.draw(); } doc.classList.add('ready');
   } catch (e) { console.warn('No 3D here, showing the page without it.', e); noPicture(); }
   if (host.inside) { await frame(); await frame(); host.tell({ hm: 'ready' }); }

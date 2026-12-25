@@ -173,6 +173,10 @@ dialog{border:0;padding:0;color:#0B2A22;background:#fff}
 
 @media (max-aspect-ratio:95/100),(max-width:559px){
   .js .row:not(.flow) .stop:not(.hero),.w .track:not(.flow) .ch{width:100%;left:0!important;right:0;justify-content:flex-end;padding:var(--top) var(--pad) max(26px,calc(var(--sb,env(safe-area-inset-bottom,0px)) + 14px))!important}
+  /* the picture ends where the words begin, whatever a concept does with its camera */
+  .w .ch{position:relative}
+  .ready .w .track .ch::before{content:"";position:absolute;z-index:-1;inset:calc(var(--tt,60%) - 40px) 0 0;background:linear-gradient(#0000,var(--sky,var(--bg)) 34px);pointer-events:none}
+  .ready .w .track.flow .ch::before{background:linear-gradient(#0000,var(--sky,var(--bg)) 34px calc(100% - 28px),#0000)}
   .js .row:not(.flow) .hero p{align-self:flex-start;width:auto}
   .js .row:not(.flow) .hero .go{margin-bottom:0}
   .js .row:not(.flow) .hero h1{font-size:clamp(1.6rem,min(10.6vw,6vh),5.4rem)}
@@ -200,8 +204,11 @@ dialog{border:0;padding:0;color:#0B2A22;background:#fff}
 /* a page enlarged about four times: smaller words, whole words, and a form that uses the full width */
 @media (max-width:380px) and (max-height:420px){.ready #stage{opacity:.14}.stop h2,.w h2,.w h1,.hero h1{font-size:1.7rem!important;hyphens:auto}.flow .stop,.w .flow .ch{padding:calc(var(--top) + 8px) 14px 24px;min-height:0}.form label.o{grid-template-columns:22px 1fr;font-size:15px}.form label.o span{grid-column:2}.form .own{grid-template-columns:1fr}.gifts li{grid-template-columns:1fr;gap:2px}}
 /* phones: the whole bar on one line */
-@media (max-width:430px){.bar{gap:4px;padding-left:8px;padding-right:8px}.bar nav{gap:4px;flex-wrap:nowrap}.bar .mark{gap:6px;padding:4px 10px 4px 6px}.bar .mark svg{width:24px;height:24px}.bar .mark span{font-size:21px}#bar:has(.mark) nav>:not(#hold){padding:6px 10px;font-size:15px}}
+@media (max-width:430px){.bar{flex-wrap:nowrap;gap:4px;padding-left:8px;padding-right:8px}.bar nav{gap:4px;flex-wrap:nowrap}.bar a,.bar button{white-space:nowrap;font-size:15px;padding:6px 10px}.bar .mark{gap:6px;padding:4px 10px 4px 6px}.bar .mark svg{width:24px;height:24px}.bar .mark span{font-size:21px}#bar:has(.mark) nav>:not(#hold){padding:6px 10px;font-size:15px}}
 @media (max-width:374px){.bar .mark svg{display:none}.bar .mark{padding-left:4px}}
 @media (max-width:340px){#bar:has(.mark) a[href='#contact']{display:none}}
 /* a low laptop window: the opening line keeps under the boxes */
 @media (min-aspect-ratio:95/100) and (min-width:560px) and (min-height:500px) and (max-height:660px){.js .row:not(.flow) .hero .go{margin-top:.8rem;margin-bottom:0}}
+
+/* a phone's own bar or notch over the page: headings and the list start below it */
+@media (max-width:760px){#evidence>:first-child,#standard>:first-child,#fit>:first-child,#contact>:first-child{margin-top:var(--st,env(safe-area-inset-top,0px))}#all{margin:calc(12px + var(--st,env(safe-area-inset-top,0px))) auto auto;max-height:calc(100dvh - 24px - var(--st,env(safe-area-inset-top,0px)) - var(--sb,env(safe-area-inset-bottom,0px)))}}

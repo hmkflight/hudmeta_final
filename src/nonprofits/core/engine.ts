@@ -24,6 +24,9 @@ export class Engine {
   lost = false;
   onlost: () => void = () => {};
   onback: () => void = () => {};
+  /** the colour behind the picture has changed: the words stand on the same colour */
+  onground: (hex: string) => void = () => {};
+  private tone = new Color(); private ground = -1;
   private raf = 0; private last = 0; private want = true;
   private cap = low ? 1.5 : 2; private scale = 1; private slow = 0; private fast = 0; private tried = 0; private avg = 16;
 
@@ -60,6 +63,7 @@ export class Engine {
   draw() {
     const v = this.view; if (!v || this.lost) return;
     this.aim(v); this.renderer.render(v.scene, v.camera); this.drawn++;
+    const g = this.renderer.getClearColor(this.tone).getHex(); if (g !== this.ground) { this.ground = g; this.onground(`#${this.tone.getHexString()}`); }
   }
   private loop = (now: number) => {
     this.raf = 0;

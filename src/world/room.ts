@@ -297,6 +297,8 @@ export class Room {
 
   setPointer(x: number, y: number): void { this.ptr.set(x, y); }
 
+  /** tall windows: where the bar ends and where the words begin, as shares of the view's height */
+  between: [number, number] = [0.078, 0.72];
   /** the live picture for the frame in focus; null shows the still */
   setLive(tex: Texture | null, w: number, h: number, dt: number): void {
     this.mats.forEach((m, i) => {
@@ -328,7 +330,9 @@ export class Room {
     this.floor.uniforms.uPic.value = st;
 
     const e = door * door * (3 - 2 * door);
-    const rest = portrait ? 0.575 : 0.6;           // share of the view's height the frame takes at rest
+    // share of the view's height the frame takes at rest. On a tall window it stands between the bar and the words, both given as shares.
+    const [hi, lo] = this.between, tallest = lo - hi - 0.074;
+    const rest = portrait ? Math.max(0.3, Math.min(0.575, tallest)) : 0.6;
     const frac = Math.pow(rest, 1 - push);
     const fov = FOV0 + (FOV1 - FOV0) * push;
     const tan = Math.tan((fov * Math.PI) / 360);
@@ -348,7 +352,7 @@ export class Room {
     this.camera.lookAt(this.look);
     this.camera.updateProjectionMatrix();
     // lens shift: the frame sits upper left on a wide screen, in the upper half on a tall one, and comes to the centre as the camera walks in
-    const sx = portrait ? 0 : 1 - rest - 0.082, sy = portrait ? 1 - rest - 0.2 : 1 - rest - 0.23;
+    const sx = portrait ? 0 : 1 - rest - 0.082, sy = portrait ? 1 - 2 * (hi + 0.022 + Math.min(0.03, (tallest - rest) / 2) + rest / 2) : 1 - rest - 0.23;
     const pull = 1 - ease(0, 1, push);
     this.camera.projectionMatrix.elements[8] = sx * e * pull;
     this.camera.projectionMatrix.elements[9] = -sy * e * pull;

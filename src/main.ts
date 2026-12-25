@@ -382,6 +382,8 @@ if (b8copy) new ResizeObserver(() => { if (measured && !still && holdT === null 
 window.addEventListener('resize', () => {
   if (!sizeRaf) sizeRaf = requestAnimationFrame(() => { sizeRaf = 0; sizeWorld(); });
   if (still || !measured) return;
+  // under the nonprofit row (a keyboard opening there, say) nothing of this page shows: it is measured again once the visitor is out
+  if (library.covers()) { window.clearTimeout(rebuildTimer); const again = () => { if (library.covers()) { rebuildTimer = window.setTimeout(again, 200); return; } window.dispatchEvent(new Event('resize')); }; rebuildTimer = window.setTimeout(again, 200); return; }
   const dw = Math.abs(window.innerWidth - lastW), dh = Math.abs(window.innerHeight - lastH);
   // a phone's address bar showing or hiding changes the height a little; the pins stay as they are through that
   if (dw <= 2 && (dh <= 2 || (coarse && dh < 140))) return;

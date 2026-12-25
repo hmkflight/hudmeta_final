@@ -33,7 +33,7 @@
 .is-passing .lib__ui { opacity: 0; }
 .in-site .lib__ui { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
 .is-back.in-site .lib__ui { opacity: 1; visibility: visible; transition: opacity 260ms linear; }
-.lib__bar { display: flex; align-items: center; gap: var(--s5); height: var(--hdr); }
+.lib__bar { display: flex; align-items: center; gap: var(--s5); height: var(--hdr); padding-top: var(--safe-t); }
 .lib__where { color: var(--chalk); display: flex; align-items: center; }
 .lib__door { width: 9px; height: 15px; border: 1.5px solid var(--chalk); border-bottom: 0; margin-right: var(--s3); }
 .lib__h { font-size: var(--t0); line-height: 1.3; font-weight: 500; font-stretch: 112%; letter-spacing: .14em; text-transform: uppercase; color: var(--dust); margin-right: auto; }
@@ -94,6 +94,7 @@
 .row-page { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; background: #BFE8D4; transition: opacity 260ms linear; }
 .row-page.is-up { opacity: 1; }
 .at-site .row-page { pointer-events: auto; }
+.row-page:focus { outline: none; }   /* the page inside shows its own focus */
 /* the frame's lip, as the room's own shader draws it over the other six (library.ts moves --lip) */
 .s-nonprofits::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--lip, 0); background:
   linear-gradient(rgb(0 0 0 / .38), rgb(0 0 0 / .3) 1.3%, rgb(0 0 0 / .08) 3.7%, transparent 5%),
@@ -137,7 +138,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 }
 @media (min-aspect-ratio: 6/5) and (max-height: 560px) {
   .gl .lib__ui { padding-bottom: var(--s3); }
-  .gl .lib__bar { height: 52px; }
+  .gl .lib__bar { height: calc(52px + var(--safe-t)); }
   .gl .lib__sw, .gl .lib__item .body span { display: none; }
   .gl .lib__do .btn, .gl .lib__step, .gl .lib__go { height: 44px; }
   .gl .lib__item.is-focus { padding-bottom: var(--s2); }
@@ -146,7 +147,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 }
 /* Tall windows: the frame in the upper part, the words under it. */
 @media (max-aspect-ratio: 6/5), (max-width: 519px) {
-  .gl .lib__ui { padding-bottom: var(--s4); }
+  .gl .lib__ui { padding-bottom: max(var(--s4), var(--safe-b)); }
   .gl .lib__h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .gl .lib__where { margin-right: auto; }
   .gl .lib__item.is-focus { padding-bottom: var(--s3); }
@@ -179,12 +180,12 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 @media (max-width: 899px) { .no-gl .lib__h { order: 3; flex-basis: 100%; } .no-gl .lib__where { margin-right: auto; } .no-gl .lib__item, .no-gl .lib__item.is-focus { grid-column: 1 / -1; } }
 
 /* ---------- the bar: the only piece of Hudmeta inside a site */
-.lib { --bar: 48px; }
-.sbar { position: absolute; z-index: 9; left: 0; right: 0; top: 0; height: var(--bar); display: flex; align-items: stretch; background: rgb(10 18 22 / .985); /* not fully opaque: a solid strip over the canvas makes Chromium cut the same height off the canvas's far edge */ color: var(--chalk); padding-left: max(0px, env(safe-area-inset-left, 0px)); font-size: var(--t0); font-weight: 600; letter-spacing: .04em; animation: bar-in 420ms var(--ease) both; }
+.lib { --barh: 48px; --bar: calc(var(--barh) + var(--safe-t)); }
+.sbar { position: absolute; z-index: 9; left: 0; right: 0; top: 0; height: var(--bar); padding-top: var(--safe-t); display: flex; align-items: stretch; background: rgb(10 18 22 / .985); /* not fully opaque: a solid strip over the canvas makes Chromium cut the same height off the canvas's far edge */ color: var(--chalk); padding-left: max(0px, env(safe-area-inset-left, 0px)); font-size: var(--t0); font-weight: 600; letter-spacing: .04em; animation: bar-in 420ms var(--ease) both; }
 .sbar[hidden] { display: none; }
 .still .sbar { animation: none; }
 @keyframes bar-in { from { transform: translateY(-100%); } to { transform: none; } }
-.sbar button, .sbar a { display: flex; align-items: center; height: var(--bar); padding: 0 var(--s4); white-space: nowrap; transition: background-color 160ms linear, color 0s; }
+.sbar button, .sbar a { display: flex; align-items: center; height: var(--barh); padding: 0 var(--s4); white-space: nowrap; transition: background-color 160ms linear, color 0s; }
 .sbar button:hover, .sbar a:hover { background: var(--slate); }
 .sbar :focus-visible { outline-offset: -4px; }
 .sbar__back { gap: var(--s3); }
@@ -194,7 +195,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
 .sbar__mail { display: none !important; }
 .is-picked .sbar__mail { display: flex !important; color: var(--stake); }
 .sbar__pick[aria-pressed="true"] { background: var(--stake); color: var(--night); }
-.sbar .sbar__step { width: var(--bar); border: 0; border-left: 1px solid var(--slate); padding: 0; }
+.sbar .sbar__step { width: var(--barh); border: 0; border-left: 1px solid var(--slate); padding: 0; }
 @media (max-width: 767px) {
   .sbar button, .sbar a { padding: 0 var(--s3); }
   .sbar__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
