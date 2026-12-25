@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas></canvas>
+<script type="module">
+import { Engine } from '/src/nonprofits/core/engine.ts'; import { Shelf } from '/src/nonprofits/shelf/shelf.ts'; import { defs } from '/src/nonprofits/worlds/defs.ts'; import '@fontsource/bowlby-one/latin-400.css';
+await document.fonts.load('40px "Bowlby One"');
+const e = new Engine(document.querySelector('canvas')); e.manual = true; const tall = innerHeight > innerWidth;
+const s = new Shelf(e, defs, () => { if (window.full) return { x: 0, y: 0, w: innerWidth, h: innerHeight }; const p = s.p; const W = innerWidth, H = innerHeight; if (tall) return { x: 0, y: p < .5 ? H * .36 : 64, w: W, h: p < .5 ? H * .62 : H * .5 }; return p < .5 ? { x: 0, y: H * .3, w: W, h: H * .7 } : { x: W * .46, y: 64, w: W * .54, h: H - 80 }; });
+e.view = s; window.show = (p, ft = -1, t = 1) => { s.p = p; s.fall = ft < 0 ? null : { i: Math.round(p) - 1, t: ft }; e.aim(s); s.pose(p, t, ft); e.draw(); return e.renderer.info.render.calls + ' ' + e.renderer.info.render.triangles; }; window.ready = true;
+</script>

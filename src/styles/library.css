@@ -13,6 +13,7 @@
 @font-face { font-family: "Bodoni Moda"; font-display: block; src: url("../fonts/brass-d.woff2") format("woff2"); }
 @font-face { font-family: "Bodoni Moda"; font-style: italic; font-display: block; src: url("../fonts/brass-i.woff2") format("woff2"); }
 @font-face { font-family: "Albert Sans"; font-display: swap; src: url("../fonts/brass-t.woff2") format("woff2"); }
+@font-face { font-family: "Bowlby One"; font-display: block; src: url("../fonts/nonprofits-d.woff2") format("woff2"); }
 
 /* ---------- the room */
 .nav__lib span { display: inline-flex; align-items: center; gap: var(--s2); }
@@ -25,6 +26,8 @@
 .lib__ui > * > * { pointer-events: auto; }
 .lib__list, .lib__item { pointer-events: none !important; }
 .lib__item > * { pointer-events: auto; }
+.is-late .sbar__pick, .is-late .sbar__step { display: none; }
+.is-passing .lib__ui { opacity: 0; }
 .in-site .lib__ui { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
 .lib__bar { display: flex; align-items: center; gap: var(--s5); height: var(--hdr); }
 .lib__where { color: var(--chalk); display: flex; align-items: center; }
@@ -81,6 +84,12 @@
 .n-atrium { font-family: "Tenor Sans"; font-size: min(calc(var(--t-display) * .74), 10svh); letter-spacing: .01em; }
 .n-orchard { font-family: "Shrikhand"; font-size: min(calc(var(--t-display) * .8), 11svh); }
 .n-brass { font-family: "Bodoni Moda"; font-style: italic; font-size: min(calc(var(--t-display) * 1), 13svh); letter-spacing: -.02em; }
+.n-nonprofits { font-family: "Bowlby One"; font-size: min(calc(var(--t-display) * .5), 8svh); letter-spacing: -.015em; }
+
+/* the nonprofit row hangs in the seventh frame as a page of its own */
+.row-page { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; background: #BFE8D4; transition: opacity 260ms linear; }
+.row-page.is-up { opacity: 1; }
+.at-site .row-page { pointer-events: auto; }
 
 /* the page steps aside while the room is open */
 main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
@@ -103,6 +112,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .gl .lib__item .body { font-size: var(--t1); margin-top: var(--s3); }
   .gl .lib__item .body span { font-size: var(--t0); }
   .gl .lib__name { font-size: min(calc(var(--t-display) * .62), 11svh); }
+  .gl .n-nonprofits { font-size: min(2.9vw, 7svh); }
   .gl .lib__sw { margin: var(--s4) 0 !important; }
   .gl .lib__item.is-focus { padding-bottom: var(--s4); }
   .gl .lib__do { flex-direction: column; align-self: stretch; gap: var(--s2); }
@@ -131,6 +141,7 @@ main, .hdr, .ftr, .rail { transition: opacity 320ms linear; }
   .gl .lib__where { margin-right: auto; }
   .gl .lib__item.is-focus { padding-bottom: var(--s3); }
   .gl .lib__name { font-size: min(calc(var(--t-display) * .84), 6svh); }
+  .gl .n-nonprofits { font-size: min(calc(var(--t-display) * .6), 4.2svh); }
   .gl .lib__item .body { font-size: var(--t1); margin: var(--s2) 0 var(--s4); max-width: none; }
   .gl .lib__item .body span, .gl .lib__sw { display: none; }
   .gl .lib__do { align-self: stretch; }

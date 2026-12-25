@@ -37,6 +37,7 @@ JOBS = [
     ('orchard-t', VAR % ('karla', 'karla-latin-wght-normal.woff2'), {'wght': (400, 700)}, 'orchard', None),
     ('brass-d', VAR % ('bodoni-moda', 'bodoni-moda-latin-opsz-normal.woff2'), {'opsz': 'max', 'wght': 400}, 'brass', 'Brass'),
     ('brass-i', VAR % ('bodoni-moda', 'bodoni-moda-latin-opsz-italic.woff2'), {'opsz': 'max', 'wght': 400}, 'brass', 'Brass'),
+    ('nonprofits-d', STA % ('bowlby-one', 'bowlby-one-latin-400-normal.woff2'), None, 'nonprofits', 'Nonprofits'),
     ('brass-t', VAR % ('albert-sans', 'albert-sans-latin-wght-normal.woff2'), {'wght': 420}, 'brass', None),
 ]
 total = 0

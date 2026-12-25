@@ -1,0 +1,8 @@
+#!/bin/bash
+# three browser slots for the whole machine, first come first served
+Q=/tmp/hudmeta-queue; mkdir -p $Q; me=$Q/$(date +%s%N).$$; : > "$me"; trap 'rm -f "$me"' EXIT
+while :; do
+  ahead=0; for t in $(ls $Q 2>/dev/null); do [ "$Q/$t" = "$me" ] && break; if kill -0 "${t##*.}" 2>/dev/null; then ahead=$((ahead+1)); else rm -f "$Q/$t"; fi; done
+  if [ $ahead -lt 3 ]; then for i in 1 2 3; do exec 9>/tmp/hudmeta-slot$i; if flock -n 9; then rm -f "$me"; timeout 420 "$@"; exit $?; fi; done; fi
+  sleep 0.7
+done

@@ -289,7 +289,7 @@ gsap.ticker.add((time) => {
   // captures draw only the frames somebody is waiting for
   if (capture && world?.ready && wanted <= 0) return;
   library.tick(dt, time);
-  if (world && world.ready && !covered) {
+  if (world && world.ready && !covered && !library.covers()) {
     world.update(Tsmooth, dt, Math.abs(Tsmooth - prev) / dt, raw);
     library.hang();
     world.render();
@@ -418,6 +418,7 @@ w.__explode = (v: number) => { if (world) world.explodeUser = v; };
 w.__spin = (v: number) => { if (world) { world.spin = v; world.spinVel = 0; } };
 w.__settle = settle;
 w.__library = async (open: boolean, index = 0) => { if (open) { library.open(index, true); if (library.state().mode === 'site') library.leave(true); library.focus(index); await siteReady(); await settle(capture ? 3 : 4); if (capture) { for (let k = 0; k < 14; k++) await settle(1); } } else { library.close(true); await settle(4); } };
+w.__speed = (k: number) => { gsap.globalTimeline.timeScale(k); };
 w.__door = async (v: number) => { library.setDoor(v); await settle(3); };
 
 // inside the library: jump into a site, hold it anywhere along its way in, and wait until its own shader is what is on screen

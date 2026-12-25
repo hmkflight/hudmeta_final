@@ -38,10 +38,11 @@ const patterns = [
 ];
 
 const files = [
-  ...(await walk(join(ROOT, 'src'))),
+  // the nonprofit row is a design of its own, with its own rules: see docs/nonprofits
+  ...(await walk(join(ROOT, 'src'))).filter((f) => !f.includes('/src/nonprofits/')),
   join(ROOT, 'index.html'),
   // built output: the page, the stylesheet and our own chunks. Library chunks (three, gsap, lenis) are not ours to edit.
-  ...(await walk(join(ROOT, 'dist')).catch(() => [])).filter((f) => ['.html', '.css'].includes(extname(f)) || /(index|World)-.*\.js$/.test(f)),
+  ...(await walk(join(ROOT, 'dist')).catch(() => [])).filter((f) => /dist\/index\.html$|assets\/main-.*\.css$|(main|World)-.*\.js$/.test(f)),
 ];
 let hits = 0;
 let fonts = 0;
@@ -49,14 +50,12 @@ for (const f of files) {
   if (!['.ts', '.css', '.html', '.js'].includes(extname(f))) continue;
   let text = await readFile(f, 'utf8');
   const rel = f.replace(ROOT + '/', '');
-  // the single-file page carries the libraries inline; search the page around them, and the font data is not text
-  if (rel === 'dist/index.html') text = text.replace(/<script type="module">[\s\S]*?<\/script>/g, '').replace(/url\("?data:[^)]*\)/g, 'url()').replace(/<script type="application\/json"[\s\S]*?<\/script>/g, '');
   for (const w of words) {
     const re = new RegExp(w, 'i');
     if (re.test(text)) { console.log(`HIT word "${w}" in ${rel}`); hits++; }
   }
   // the vendor chunk carries library names; only pattern-check our own files and the built page
-  if (rel.startsWith('dist/split/assets/') && rel.endsWith('.js')) continue;
+  if (rel.startsWith('dist/assets/') && rel.endsWith('.js')) continue;
   for (const [name, re] of patterns) {
     const m = text.match(re);
     if (m) { console.log(`HIT ${name}: "${m[0]}" in ${rel}`); hits++; }
@@ -97,18 +96,14 @@ const seenText = strip(html.replace(/<(script|style|head)[\s\S]*?<\/\1>/g, ' '))
 if (british.test(seenText)) { console.log(`HIT British spelling: ${seenText.match(british)[0]}`); hits++; }
 if (/\?<\/h[12]>/.test(html)) { console.log('HIT question as heading'); hits++; }
 
-// bundle
+// bundle: what each page asks for. The landing page must not name anything of the nonprofit row in its HTML.
+const size = async (f) => gzipSync(await readFile(join(ROOT, 'dist', 'assets', f))).length;
+const all = await readdir(join(ROOT, 'dist/assets')).catch(() => []);
+const landing = await readFile(join(ROOT, 'dist/index.html'), 'utf8').catch(() => '');
 let js = 0;
-for (const f of await walk(join(ROOT, 'dist')).catch(() => [])) {
-  const buf = await readFile(f);
-  const gz = gzipSync(buf).length;
-  if (f.endsWith('.js')) js += gz;
-  console.log(`${f.replace(ROOT + '/', '')}  ${(buf.length / 1024).toFixed(1)} kB  gzip ${(gz / 1024).toFixed(1)} kB`);
-}
-console.log(`split build, JS gzip total: ${(js / 1024).toFixed(1)} kB`);
-const single = await readFile(join(ROOT, 'dist/index.html'), 'utf8').catch(() => '');
-const inline = (single.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1] || '';
-console.log(`single file, inline JS gzip: ${(gzipSync(Buffer.from(inline)).length / 1024).toFixed(1)} kB   whole file gzip: ${(gzipSync(Buffer.from(single)).length / 1024).toFixed(1)} kB`);
+for (const f of all.filter((f) => f.endsWith('.js') && (landing.includes(f) || /^World-/.test(f)))) { const n = await size(f); js += n; console.log(`landing: ${f}  gzip ${(n / 1024).toFixed(1)} kB`); }
+console.log(`landing page, JS gzip total: ${(js / 1024).toFixed(1)} kB`);
+if (/assets\/(nonprofits|scene|table|quilt|well|weather|flock|strings|book|windows)-/.test(landing)) { console.log('HIT the landing page loads part of the nonprofit row'); hits++; }
 for (const f of await readdir(join(ROOT, 'src/fonts'))) fonts += (await stat(join(ROOT, 'src/fonts', f))).size;
 console.log(`library fonts: ${(fonts / 1024).toFixed(1)} kB`);
 if (fonts > 150 * 1024) { console.log('HIT library fonts over 150 kB'); hits++; }

@@ -1,4 +1,4 @@
-// The library: a dark room with six frames standing in a row. Each frame is a window onto one site.
+// The library: a dark room with seven frames standing in a row. Six are windows onto one site each; the seventh is the way into the nonprofit row.
 // The frame in focus is live: its picture is drawn by the same shader the visitor is about to walk into.
 import {
   Scene, PerspectiveCamera, Mesh, PlaneGeometry, BoxGeometry, InstancedMesh, InstancedBufferAttribute, ShaderMaterial, Vector3, Vector2, Vector4, Matrix4,
@@ -16,6 +16,7 @@ export const STYLES = [
   { name: 'Atrium', key: [0.88, 0.86, 0.80] },
   { name: 'Orchard', key: [1.0, 0.58, 0.68] },
   { name: 'Brass', key: [0.62, 0.42, 0.22] },
+  { name: 'Nonprofits', key: [0.58, 0.84, 0.72] },
 ] as const;
 const N = STYLES.length;
 
@@ -171,7 +172,7 @@ export class Room {
   private barMat: ShaderMaterial;
   private floor: ShaderMaterial;
   private stills: (Texture | null)[] = Array.from({ length: N }, () => null);
-  private foc = [1, 0, 0, 0, 0, 0];
+  private foc: number[] = STYLES.map((_s, i) => (i ? 0 : 1));
   private spacing = 14;
   private halfW = HALF * 1.6;
   private x = 0;

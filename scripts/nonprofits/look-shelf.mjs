@@ -1,0 +1,6 @@
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; import { execFileSync } from 'node:child_process'; import { mkdirSync, rmSync } from 'node:fs';
+const args = (process.argv[2] ?? '0,1,2,3,4,5,6,7,8').split(',').map(s => s.split(':').map(Number)), only = process.argv[3]; rmSync('shots/shelf', { recursive: true, force: true }); mkdirSync('shots/shelf', { recursive: true });
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+for (const [n, w, h] of [['desk', 1280, 720], ['phone', 390, 844]]) { if (only && only !== n) continue; const g = await b.newPage({ viewport: { width: w, height: h } }); g.on('pageerror', e => console.log('ERR', e.message)); await g.goto('http://localhost:5190/nonprofits/shelf-lab.html'); await g.waitForFunction('window.ready', null, { timeout: 90000 }); let k = 0; for (const [p, ft] of args) { console.log(n, p, ft ?? '', await g.evaluate(([p, f]) => window.show(p, f ?? -1), [p, ft])); await g.screenshot({ path: `shots/shelf/${n}-${String(k++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 85 }); }
+  execFileSync('python3', ['scripts/nonprofits/sheet2.py', `shots/shelf/${n}-*.jpg`, `shots/shelf/${n}.jpg`, n === 'desk' ? '620' : '230', n === 'desk' ? '3' : '9']); }
+await b.close();

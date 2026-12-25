@@ -155,11 +155,14 @@ i { font-style: normal; }
   .menu__foot { display: none; }
 }
 
-@media (min-width: 900px) {
+/* six words and the button need this much width; below it they live in the menu */
+@media (min-width: 1080px) {
   .nav { display: flex; }
   .hdr__start { display: inline-flex; }
   .menu-btn, .menu { display: none; }
 }
+@media (min-width: 1080px) and (max-width: 1240px) { .nav { gap: var(--s5); } }
+.hdr__start { flex: none; }
 
 /* progress rail: nine ticks, one per beat */
 .rail { position: fixed; z-index: 30; right: var(--s3); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: var(--s3); align-items: flex-end; }
@@ -304,6 +307,8 @@ main { position: relative; z-index: 10; }
   .b7__copy { grid-column: 1 / 7; }
 }
 
+.b7__go { margin-top: var(--s6); }
+
 /* 8 start */
 .b8 .view { align-content: end; padding-bottom: var(--s8); }
 .b8__copy .label { color: var(--chalk); display: flex; align-items: center; }
@@ -370,9 +375,11 @@ main { position: relative; z-index: 10; }
 .b7__lead + .display { margin-top: var(--s5); }
 
 /* the picked style, beside the address */
-.style-line { display: flex; align-items: baseline; gap: var(--s3); margin: calc(var(--s4) * -1) 0 var(--s5); }
+.style-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3); margin: calc(var(--s4) * -1) 0 var(--s5); }
 .style-line[hidden] { display: none; }
-.style-line b { font-family: var(--fd); font-weight: 900; font-size: var(--t3); line-height: 1; text-transform: uppercase; color: var(--stake); }
+.style-line b { text-wrap: balance; font-family: var(--fd); font-weight: 900; font-size: var(--t3); line-height: 1; text-transform: uppercase; color: var(--stake); }
+.style-line .style-line__for { flex-basis: 100%; max-width: 38ch; margin: 0; font-size: var(--t1); line-height: 1.3; overflow-wrap: anywhere; }
+.style-line__for:empty { display: none; }
 .b8 .style-line .label { color: var(--chalk); }
 .b8 .style-line .label::before { display: none; }
 
@@ -453,3 +460,12 @@ main { position: relative; z-index: 10; }
 
 /* notched screens: the side margins never sit inside the cut-out (after every padding shorthand above, so it wins) */
 @supports (padding: max(0px)) { :root { --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); } .hdr, .view, .menu, .ftr { padding-left: max(var(--mar), var(--safe-l)); padding-right: max(var(--mar), var(--safe-r)); } }
+
+/* a small phone: seven lines in the menu, and one more line at the plot */
+@media (max-width: 899px) and (max-aspect-ratio: 21/20) and (max-height: 720px) {
+  .menu__nav a { min-height: 52px; font-size: min(var(--t-display), 6.6svh); }
+  .b7 .view { padding-bottom: var(--s4); }
+  .b7__go { margin-top: var(--s4); }
+  .b7__lead { font-size: var(--t1); }
+  .b7 .display { font-size: min(var(--t-display), 6.4svh); }
+}

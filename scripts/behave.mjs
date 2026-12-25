@@ -223,7 +223,7 @@ if (run()) { // reduced motion and no WebGL
   await p2.click('.nav__lib');
   await p2.waitForTimeout(500);
   const ng = await p2.evaluate(() => ({ hidden: document.querySelector('.lib').hidden, shown: [...document.querySelectorAll('.lib__item')].filter((e) => e.getBoundingClientRect().height > 50).length, thumbs: getComputedStyle(document.querySelector('.lib__thumb')).display }));
-  ok('no WebGL: library is a grid of all six', !ng.hidden && ng.shown === 6 && ng.thumbs !== 'none', JSON.stringify(ng));
+  ok('no WebGL: library is a grid of all seven', !ng.hidden && ng.shown === 7 && ng.thumbs !== 'none', JSON.stringify(ng));
   await p2.keyboard.press('Escape');
   await p2.waitForTimeout(300);
   ok('no WebGL: drawn plan shown, content readable', n.cls.includes('no-gl') && n.plan !== 'none' && n.text === '$1,500' && errs.length === 0, JSON.stringify(n) + errs.join('|'));
@@ -304,7 +304,7 @@ if (run()) { // blocker: a render-size change while the library is open must not
   await page.evaluate(() => window.__seekT(2.53));
   const back = (await look(page, clip)).mean;
   const cls2 = await page.evaluate(() => document.documentElement.className);
-  ok('context loss falls back to the plain page and library, restore brings the scene back', /no-gl/.test(lost.cls) && lost.items === 6 && lostMean < 90 && /\bgl\b/.test(cls2) && !/no-gl/.test(cls2) && back > before * 0.6 && glErrors(errs).length === 0, `lost: ${lost.cls} items ${lost.items} mean ${lostMean.toFixed(0)}; restored: mean ${back.toFixed(1)} (${before.toFixed(1)} before)`);
+  ok('context loss falls back to the plain page and library, restore brings the scene back', /no-gl/.test(lost.cls) && lost.items === 7 && lostMean < 90 && /\bgl\b/.test(cls2) && !/no-gl/.test(cls2) && back > before * 0.6 && glErrors(errs).length === 0, `lost: ${lost.cls} items ${lost.items} mean ${lostMean.toFixed(0)}; restored: mean ${back.toFixed(1)} (${before.toFixed(1)} before)`);
   await ctx.close();
 }
 

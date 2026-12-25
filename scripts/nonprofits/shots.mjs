@@ -1,0 +1,13 @@
+// whole pages: scripts/slot node scripts/shots.mjs out "0,1,2.5" [size=1280x720] [box=table] [name=..] [full=1]
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; import { execFileSync } from 'node:child_process'; import { mkdirSync, rmSync } from 'node:fs';
+const [out, ps, ...r] = process.argv.slice(2), o = Object.fromEntries(r.map(s => s.split('='))), dir = `shots/${out}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+for (const size of (o.size ?? '1280x720,390x844').split(',')) { const [w, h] = size.split('x').map(Number), g = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 900, reducedMotion: o.still ? 'reduce' : 'no-preference' }); g.on('pageerror', e => console.log('ERR', e.message)); g.on('console', m => m.type() === 'error' && console.log(m.text().slice(0, 300)));
+  await g.goto(`${o.url ?? 'http://localhost:5190/nonprofits/index.html'}${o.box ? '#' + o.box : ''}`); await g.waitForFunction("document.documentElement.classList.contains('ready')", null, { timeout: 90000 }); await g.waitForFunction('!window.__coin.busy && window.__coin.stage', null, { timeout: 90000 });
+  if (o.box) await g.waitForFunction('window.__coin.stage.world', null, { timeout: 90000 });
+  if (o.name && o.box) { await g.evaluate(n => { const i = document.querySelector('#fname'); i.value = n; i.dispatchEvent(new Event('input', { bubbles: true })); }, o.name); await g.waitForTimeout(400); }
+  await g.evaluate(() => { window.__coin.stage.e.manual = true; }); let k = 0;
+  for (const p of ps.split(',').map(Number)) { await g.evaluate(async ([p, acts]) => { const c = window.__coin; c.stage.e.manual = true; scrollTo(0, p > 90 ? document.documentElement.scrollHeight * (p - 100) / 100 : c.at(p)); await new Promise(r => setTimeout(r, 160)); const e = c.stage.e; if (c.stage.world) { c.stage.s.acts = p > 1.6 ? acts : 0; c.stage.s.p = c.stage.goal; c.stage.s.t = 2; } e.view.tick(1, 0.016); e.draw(); }, [p, +(o.acts ?? 3)]); await g.screenshot({ path: `${dir}/${size}-${String(k++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 84 }); }
+  console.log(size, await g.evaluate(() => ({ flow: window.__coin.track.flow, tops: window.__coin.track.tops.map(Math.round), over: document.documentElement.scrollWidth - innerWidth }))); 
+  execFileSync('python3', ['scripts/nonprofits/sheet2.py', `${dir}/${size}-*.jpg`, `${dir}/${size}.jpg`, w > h ? '620' : '230', w > h ? '3' : '9']); await g.close(); }
+await b.close();
