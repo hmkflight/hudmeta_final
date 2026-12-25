@@ -14,7 +14,7 @@ export function home() {
   return `
 <section class="row" id="boxes" aria-label="Eight website concepts">
   <div class="stage">
-    <div class="stop hero" data-i="0"><h1 tabindex="-1">Good causes deserve better websites.</h1><p>Eight 3D website concepts for nonprofits. Open one, add your name, and see how it could look. These are concepts, not client sites.</p><p class="go"><button class="btn" type="button" data-next>Start with the first box</button><button class="txt" type="button" data-all>See all eight</button></p></div>
+    <div class="stop hero" data-i="0"><h1 tabindex="-1">Good causes deserve better websites.</h1><p>Eight 3D website concepts, not client sites. Open one, add your name, and see how it could look.</p><p class="go"><button class="btn" type="button" data-next>Start with the first box</button><button class="txt" type="button" data-all>See all eight</button></p></div>
     ${defs.map((d, i) => `<div class="stop" data-i="${i + 1}" style="--wall:${d.shelf.wall};--ink:${d.shelf.ink}"${d.slug === 'flock' ? ' data-dark' : ''}><h2 style="${face(d.font.display)}">${title(d.title)}</h2><p class="line">${d.line}</p><p class="suits">${d.suits}</p><p class="go"><button class="btn" type="button" data-open="${d.slug}">Open this box<span class="vh">, ${esc(d.title)}</span></button></p></div>`).join('')}
   </div>
 </section>

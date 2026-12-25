@@ -124,7 +124,7 @@ if (run()) { // desktop
   ok('arrow keys move along the row', cur === 'Signal', cur);
   await page.click('.lib__item.is-focus .lib__pick');
   const pk = await page.evaluate(() => ({ pressed: document.querySelector('.lib__item.is-focus .lib__pick').getAttribute('aria-pressed'), note: document.querySelector('.lib__note b').textContent, line: document.querySelector('#style-line b').textContent, lineHidden: document.querySelector('#style-line').hidden, href: decodeURIComponent(document.querySelector('.b8 a.btn--start').getAttribute('href')) }));
-  ok('picking marks the style and carries it into the email', pk.pressed === 'true' && pk.note === 'Signal' && pk.line === 'Signal' && !pk.lineHidden && pk.href.includes('(Signal style)') && pk.href.includes('Style: Signal'), JSON.stringify(pk));
+  ok('picking marks the style and carries it into the email', pk.pressed === 'true' && pk.note === 'Signal' && pk.line === 'Signal' && !pk.lineHidden && pk.href.includes('(Signal style)') && pk.href.includes('in the Signal style'), JSON.stringify(pk));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(2200);
   const lc = await page.evaluate(() => ({ hidden: document.querySelector('.lib').hidden, y: window.scrollY, focus: document.activeElement?.className, inert: document.querySelector('main').hasAttribute('inert'), hash: location.hash }));

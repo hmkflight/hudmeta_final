@@ -257,3 +257,14 @@ Signal was meant to snap. Snapping trapped the wheel, so the page under it scrol
 - Labels with a square stay on hero, process, price and care only. Smallest text is 13 px.
 - Sample label: the chip in the sample's header leads. The fixed line shows only while the sample is large and that chip is under about 82 px wide.
 - Scrolling keys go through the same smoothing as the wheel.
+
+# Round 7: the nonprofit row joins the Library
+
+- **Why the seventh frame.** The Library is already the place where a visitor walks into other websites. The row is one more, so it needs no new idea on the landing page: one word in the header, one button beside "So far, built for nonprofit organizations.", one frame.
+- **Why a page of its own.** It has its own type, colours, lighting and scroll. It hangs in the frame as an iframe laid over the picture with the room camera's matrix, so neither design touches the other, and closing the Library gives everything it used back.
+- **What the two pages say to each other** is in `src/row.ts` and `src/nonprofits/host.ts`. The outer page owns the address, the way in and the way out.
+- **One movement.** From the tab, the doorway and the walk overlap. If the row is slow, the visitor walks into its picture, and a bar with a way back and a plain link appears.
+- **Leaving.** The row clears to the frame's mint, so the picture in the frame never shows through another scene.
+- **Back.** Going in adds history entries, each carrying its depth. Leaving by a button goes back over them, so Back never leads into a place the visitor just left.
+- **The pick.** The concept, the name and anything the visitor changed go into a short letter in the email link. Orange still means yours.
+
